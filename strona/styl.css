@@ -52,7 +52,7 @@ img { max-width: 100%; height: auto; display: block; }
 a { color: var(--accent); }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); font-weight: 800; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2rem, 3.6vw, 2.75rem); font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: clamp(1.5rem, 3vw, 2.05rem); font-weight: 750; letter-spacing: -0.01em; }
 h3 { font-size: 1.12rem; font-weight: 650; }
 p { margin: 0; }
@@ -104,7 +104,7 @@ section { display: grid; gap: 28px; scroll-margin-top: 80px; }
 .pod-przyciskiem { font-size: .88rem; color: var(--muted); }
 
 /* HERO */
-.hero { padding-top: 56px; display: grid; gap: 44px; grid-template-columns: 1fr 1.15fr; align-items: center; }
+.hero { padding-top: 48px; display: grid; gap: 44px; grid-template-columns: 1.05fr 1.1fr; align-items: center; }
 .hero-text { display: grid; gap: 22px; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { font-family: var(--font-mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
@@ -241,3 +241,6 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
 .cta .cta-eyebrow { color: #c4b8ff; }
 .cta .cta-maly { font-size: .88rem; }
 .bez-js { text-align: center; padding: 16px; }
+.klawisz > kbd { justify-self: start; }
+.cta { border: 1px solid #34332f; }
+@media (max-width: 860px) { .pasek-gora .btn-maly { margin-left: auto; } }
