@@ -2,150 +2,338 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Czytnik MD — know-how</title>
-<meta name="description" content="Czytnik MD BudujemyAI: czytelny podgląd plików Markdown z autoprzewijaniem i dopowiedzeniami. Instalacja, obsługa, pułapki.">
-<link rel="icon" href="../web/ikona.svg" type="image/svg+xml">
-<style>
-  :root {
-    --tlo: #1b1b1a; --karta: #242423; --tekst: #dedcd7; --mocny: #f7f6f3; --slaby: #9a9893;
-    --ramka: rgba(255,255,255,.10); --akcent: #a796ff; --akcent-tlo: rgba(167,150,255,.10);
-    --ostrz: #f0a040; --ostrz-tlo: rgba(226,112,0,.10); --kod: rgba(255,255,255,.08);
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --tlo: #ecebe7; --karta: #fdfcfa; --tekst: #2b2a28; --mocny: #121211; --slaby: #6a6863;
-      --ramka: rgba(0,0,0,.16); --akcent: #5b43d6; --akcent-tlo: rgba(109,84,230,.08);
-      --ostrz: #b35a00; --ostrz-tlo: rgba(226,112,0,.08); --kod: rgba(0,0,0,.06);
-      color-scheme: light;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--tlo); color: var(--tekst); font: 17px/1.65 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
-  h1 { color: var(--mocny); font-size: 2.1em; line-height: 1.2; margin: 0 0 .3em; }
-  h2 { color: var(--mocny); font-size: 1.35em; margin: 2.2em 0 .6em; padding-top: .4em; border-top: 1px solid var(--ramka); }
-  h3 { color: var(--mocny); font-size: 1.05em; margin: 1.4em 0 .4em; }
-  p { margin: .6em 0; }
-  a { color: var(--akcent); }
-  code, kbd { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; background: var(--kod); padding: .1em .4em; border-radius: 4px; }
-  kbd { border: 1px solid var(--ramka); border-bottom-width: 2px; }
-  .wstep { font-size: 1.12em; color: var(--tekst); }
-  .zrzut { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--ramka); margin: 1.6em 0; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
-  .karty { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1.2em 0; }
-  .karta { background: var(--karta); border: 1px solid var(--ramka); border-radius: 10px; padding: 14px 16px; }
-  .karta b { display: block; color: var(--mocny); margin-bottom: .2em; }
-  .karta span { color: var(--slaby); font-size: .92em; }
-  ol.kroki { padding-left: 1.3em; }
-  ol.kroki li { margin: .55em 0; }
-  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .95em; }
-  th, td { text-align: left; padding: .5em .7em; border-bottom: 1px solid var(--ramka); vertical-align: top; }
-  th { color: var(--mocny); }
-  .uwaga { background: var(--ostrz-tlo); border: 1px solid var(--ramka); border-left: 3px solid var(--ostrz); border-radius: 8px; padding: .7em 1em; margin: 1em 0; }
-  .uwaga b:first-child { color: var(--ostrz); }
-  .dop { background: var(--akcent-tlo); border: 1px solid var(--ramka); border-left: 3px solid var(--akcent); border-radius: 8px; padding: .7em 1em; margin: 1em 0; }
-  details { background: var(--karta); border: 1px solid var(--ramka); border-radius: 8px; padding: .5em 1em; margin: .6em 0; }
-  summary { cursor: pointer; color: var(--mocny); font-weight: 600; }
-  footer { margin-top: 3em; color: var(--slaby); font-size: .9em; }
-  @media (max-width: 600px) { body { font-size: 16px; } h1 { font-size: 1.7em; } th:nth-child(3), td:nth-child(3) { display: none; } }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Czytnik MD — pliki Markdown czytelnie, z prompterem</title>
+<meta name="description" content="Bezpłatna aplikacja na Windows: pliki .md i notatki z Obsidiana czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i dopowiedzeniami między akapitami. Open source, Apache 2.0.">
+<meta property="og:title" content="Czytnik MD — pliki Markdown czytelnie, z prompterem">
+<meta property="og:description" content="Pliki .md czytelnie, autoprzewijanie jak w prompterze i własne dopowiedzenia z obrazkami. Bezpłatnie, na Twoim komputerze.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://czytnikmd.budujemyai.pl/">
+<meta property="og:image" content="https://czytnikmd.budujemyai.pl/img/czytnik-ciemny.png">
+<link rel="canonical" href="https://czytnikmd.budujemyai.pl/">
+<link rel="icon" href="img/ikona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styl.css">
+<script src="motyw.js"></script>
 </head>
 <body>
-<main>
-  <h1>Czytnik MD</h1>
-  <p class="wstep">Pliki Markdown (np. z Obsidiana) czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i z własnymi dopowiedzeniami między akapitami. Bez internetu, bez kont, na Twoim komputerze.</p>
 
-  <img class="zrzut" src="../docs/zrzut.png" alt="Okno Czytnika MD: scenariusz z ramką ostrzeżenia, fioletowym dopowiedzeniem i paskiem przewijania na dole">
-
-  <div class="karty">
-    <div class="karta"><b>Czytelnie</b><span>Właściwości, tagi, ramki callout, tabele i obrazki jak w Obsidianie.</span></div>
-    <div class="karta"><b>Prompter</b><span>Spacja uruchamia przewijanie, strzałki zmieniają tempo.</span></div>
-    <div class="karta"><b>Dopowiedzenia</b><span>Tekst i obrazki między akapitami, bez zmiany pliku .md.</span></div>
-    <div class="karta"><b>Na żywo</b><span>Zmiana pliku na dysku od razu widoczna w oknie.</span></div>
+<header class="pasek-gora">
+  <div class="w">
+    <a class="logo" href="#"><img src="img/ikona.svg" alt=""> Czytnik MD <small>BudujemyAI</small></a>
+    <nav class="menu">
+      <a href="#jak-dziala">Jak działa</a>
+      <a href="#instalacja">Instalacja</a>
+      <a href="#prywatnosc">Prywatność</a>
+      <a href="#pytania">Pytania</a>
+    </nav>
+    <button class="btn btn-glowny btn-maly" data-pobierz>Pobierz</button>
+    <button class="ikona-btn" id="btn-motyw" title="Jasny / ciemny motyw" aria-label="Przełącz jasny lub ciemny motyw">
+      <svg class="ik-ksiezyc" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+      <svg class="ik-slonce" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
   </div>
+</header>
 
-  <h2>Czego potrzebujesz</h2>
-  <ul>
-    <li><b>Windows 10 lub 11.</b></li>
-    <li><b>Python 3.10 lub nowszy</b> z <a href="https://www.python.org/downloads/">python.org</a>. Przy instalacji zaznacz <i>Add python.exe to PATH</i>.</li>
-    <li><b>Microsoft Edge</b> (jest w każdym Windowsie) albo Google Chrome.</li>
-  </ul>
+<div class="wrap">
 
-  <h2>Instalacja krok po kroku</h2>
-  <ol class="kroki">
-    <li>Pobierz repozytorium: <b>Code → Download ZIP</b> i rozpakuj, np. do <code>C:\dev\czytnik-md</code>. Nie trzymaj programu na Dysku Google ani OneDrive.</li>
-    <li>Kliknij dwukrotnie <code>Zainstaluj.cmd</code>. Okno potwierdzi skrót na pulpicie, wpis w <i>Otwórz za pomocą</i> i pozycję w menu. Naciśnij dowolny klawisz, żeby je zamknąć. Jeśli Windows pokaże „System Windows ochronił ten komputer”, kliknij <i>Więcej informacji → Uruchom mimo to</i>.</li>
-    <li>Uruchom skrót <b>Czytnik MD</b> z pulpitu. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).</li>
-    <li>Gotowe. Wybierz plik z listy po prawej albo kliknij prawym przyciskiem plik <code>.md</code> w Eksploratorze.</li>
-  </ol>
-  <p>Wolisz z Claude Code? Otwórz folder repozytorium i napisz: <i>„Przeczytaj CLAUDE.md i zainstaluj mi czytnik”</i>.</p>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Bezpłatna aplikacja na Windows · open source</p>
+      <h1>Twoje pliki Markdown czytelnie. Z prompterem i notatkami na marginesie.</h1>
+      <p class="lead">Czytnik MD otwiera pliki <code>.md</code> i notatki z Obsidiana w osobnym oknie: ciemne albo jasne tło, porządne nagłówki, ramki i tabele. Spacja uruchamia przewijanie tekstu w Twoim tempie, a między akapitami dopisujesz uwagi i wklejasz zrzuty ekranu.</p>
+      <div class="przyciski">
+        <button class="btn btn-glowny" data-pobierz>
+          <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Pobierz na komputer
+        </button>
+        <a class="btn btn-drugi" href="#jak-dziala">Zobacz, jak działa</a>
+      </div>
+      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.0.0</span> · bez konta, bez opłat</p>
+      <div class="chips">
+        <span class="chip">działa offline</span>
+        <span class="chip">plik .md bez zmian</span>
+        <span class="chip">bez cookies i śledzenia</span>
+        <span class="chip">Apache 2.0</span>
+      </div>
+    </div>
+    <div>
+      <div class="ekran">
+        <div class="kropki"><i></i><i></i><i></i></div>
+        <img src="img/czytnik-ciemny.png" width="1500" height="900" alt="Okno Czytnika MD w ciemnym motywie: spis treści po lewej, scenariusz z ramką „Do uzupełnienia” i fioletowym dopowiedzeniem, lista plików po prawej, pasek przewijania na dole">
+      </div>
+      <p class="podpis">Scenariusz nagrania w Czytniku MD: spis treści, ramka z ostrzeżeniem, własne dopowiedzenie i pasek przewijania.</p>
+    </div>
+  </section>
 
-  <h2>Obsługa</h2>
-  <h3>Otwieranie plików</h3>
-  <ul>
-    <li><b>Lista po prawej</b> pokazuje pliki <code>.md</code> z Twojego folderu. Pole <i>Szukaj w plikach</i> (albo <kbd>Ctrl</kbd>+<kbd>F</kbd>) filtruje po nazwie i folderze, <kbd>Enter</kbd> otwiera pierwszy wynik.</li>
-    <li><b>Prawy przycisk</b> na pliku <code>.md</code> → <i>Otwórz za pomocą</i> → <i>Czytnik MD</i>. Albo <i>Pokaż więcej opcji</i> → <i>Otwórz w Czytniku MD</i>. Działa też z plikami spoza folderu notatek.</li>
-    <li><b>Dwuklikiem:</b> prawy przycisk na pliku <code>.md</code> → <i>Otwórz za pomocą</i> → <i>Wybierz inną aplikację</i> → <i>Czytnik MD</i> → <i>Zawsze</i>. Od tej chwili każdy plik <code>.md</code> otwiera się w czytniku.</li>
-    <li><b>Ikona folderu</b> u góry otwiera okno wyboru pliku z dysku.</li>
-    <li>Linki <code>[[...]]</code> w tekście otwierają kolejne notatki. Czytnik pamięta, gdzie skończyłeś czytać w każdym pliku.</li>
-  </ul>
+  <!-- PROBLEM -->
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">Po co</p>
+      <h2>Plik .md w przeglądarce to ściana znaczków</h2>
+      <p>Przeglądarka pokazuje Markdown jako surowy tekst: gwiazdki, krzyżyki i nawiasy zamiast pogrubień, nagłówków i ramek. Trudno to czytać, a jeszcze trudniej czytać na głos przed kamerą. Czytnik MD pokazuje ten sam plik tak, jak wygląda w Obsidianie.</p>
+    </div>
+    <div class="porownanie-widok">
+      <div>
+        <p class="etykieta">Tak widzi go przeglądarka</p>
+        <div class="surowy">---
+title: "Przykładowy scenariusz"
+tags:
+  - youtube
+status: w pisaniu
+---
 
-  <h3>Autoprzewijanie</h3>
-  <p>Naciśnij <kbd>Spacja</kbd> albo przycisk ▶ na dole. Tempo zmieniasz strzałkami <kbd>↑</kbd> <kbd>↓</kbd> albo suwakiem (20 poziomów). Obok widać szacowane tempo w słowach na minutę i czas do końca pliku.</p>
-  <ul>
-    <li>W trakcie przewijania pasek przygasa, żeby nie przeszkadzał. Wraca po ruchu myszą.</li>
-    <li>Kółkiem myszy przesuniesz tekst bez zatrzymywania przewijania.</li>
-    <li>W ustawieniach tekstu (ikona <b>Aa</b>) włączysz <i>linię czytania</i>: cienką kreskę na wysokości 1/3 okna.</li>
-    <li>Panel plików i spis treści chowasz przyciskiem <b>−</b> (obok pola <i>Szukaj w plikach</i> i nad spisem), a przywracasz ikonami w pasku u góry, obok folderu i <b>Aa</b>. W <b>Aa</b> szerokość <i>pełna</i> rozciąga tekst na całe okno.</li>
-    <li><kbd>F</kbd> chowa wszystko naraz (tryb skupienia), <kbd>+</kbd> <kbd>−</kbd> zmieniają rozmiar tekstu.</li>
-  </ul>
+# Przykładowy scenariusz
 
-  <h3>Dopowiedzenia i obrazki</h3>
-  <div class="dop"><b>Przykład dopowiedzenia.</b> Tak wygląda Twoja notatka w tekście: fioletowa ramka z podpisem „Dopowiedzenie”.</div>
-  <ol class="kroki">
-    <li>Najedź myszą <b>między dwa akapity</b>: pojawi się kreska z <b>+</b>. Kliknij ją. Możesz też nacisnąć <kbd>N</kbd>: dopowiedzenie powstanie w miejscu czytania.</li>
-    <li>Wpisz tekst (działa pogrubienie <code>**tak**</code> i listy). Obrazek wklejasz <kbd>Ctrl</kbd>+<kbd>V</kbd>, przeciągasz z dysku albo dodajesz przyciskiem <i>Dodaj obrazek</i>.</li>
-    <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> zapisuje, <kbd>Esc</kbd> anuluje.</li>
-  </ol>
-  <p>Zrzut ekranu w schowku? Naciśnij <kbd>Ctrl</kbd>+<kbd>V</kbd> w czasie czytania, a czytnik od razu otworzy nowe dopowiedzenie z tym obrazkiem.</p>
-  <p>Po najechaniu na dopowiedzenie zobaczysz przyciski <i>Edytuj</i> i <i>Usuń</i>.</p>
+&gt; [!warning] Do uzupełnienia przed nagraniem
+&gt; - **Twój przykład** (`[TU TWÓJ PRZYKŁAD]`)
 
-  <h3>Gdzie są zapisane dopowiedzenia</h3>
-  <p>W pliku <code>&lt;nazwa pliku&gt;.dopowiedzenia.json</code> obok czytanego pliku. Obrazki są w środku (zmniejszone do 1600 px szerokości), więc nie powstają żadne dodatkowe foldery. <b>Sam plik .md się nie zmienia.</b> Obsidian pliku <code>.json</code> nie pokazuje. Gdy usuniesz ostatnie dopowiedzenie, plik znika.</p>
-  <p>Jeśli akapit, po którym dodałeś dopowiedzenie, zmieni się albo zniknie, dopowiedzenie nie ginie: trafia na koniec dokumentu do sekcji <i>Nieprzypięte dopowiedzenia</i> z cytatem, po czym było.</p>
+## Część 1: wstęp (0:00–1:30)
 
-  <h2>Klawisze</h2>
-  <table>
-    <tr><th>Klawisz</th><th>Działanie</th><th>Uwagi</th></tr>
-    <tr><td><kbd>Spacja</kbd></td><td>start / stop przewijania</td><td>nie działa w czasie pisania dopowiedzenia</td></tr>
-    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>szybciej / wolniej</td><td>tempo zapamiętane</td></tr>
-    <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>większy / mniejszy tekst</td><td>13–34 px</td></tr>
-    <tr><td><kbd>N</kbd></td><td>nowe dopowiedzenie</td><td>w miejscu czytania</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>wklej obrazek jako dopowiedzenie</td><td>w miejscu czytania</td></tr>
-    <tr><td><kbd>F</kbd></td><td>tryb skupienia</td><td><kbd>Esc</kbd> wychodzi</td></tr>
-    <tr><td><kbd>T</kbd></td><td>jasny / ciemny</td><td>wybór zapamiętany</td></tr>
-    <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>początek / koniec</td><td></td></tr>
-    <tr><td><kbd>?</kbd></td><td>ściąga skrótów</td><td></td></tr>
-  </table>
+**[EKRAN: twarz, pełny kadr]**
 
-  <h2>Pułapki</h2>
-  <div class="uwaga"><b>Nie widzę czytnika w menu.</b> Są dwa miejsca: <i>Otwórz za pomocą → Czytnik MD</i> oraz osobna pozycja <i>Otwórz w Czytniku MD</i>, którą Windows 11 chowa pod <i>Pokaż więcej opcji</i> (albo <kbd>Shift</kbd> + prawy przycisk). Jeśli w <i>Otwórz za pomocą</i> nie ma czytnika, wybierz <i>Wybierz inną aplikację</i> i przewiń listę.</div>
-  <div class="uwaga"><b>„Nie znaleziono Pythona”.</b> Wpisanie <code>python</code> w systemie bez Pythona otwiera Sklep Microsoft — to tylko atrapa. Zainstaluj Pythona z python.org i uruchom <code>Zainstaluj.cmd</code> jeszcze raz.</div>
-  <div class="uwaga"><b>Przeniosłem folder programu.</b> Skrót i menu wskazują starą ścieżkę. Uruchom <code>Zainstaluj.cmd</code> w nowym miejscu.</div>
-  <div class="uwaga"><b>Notatki na Dysku Google.</b> Czytnik działa z folderami Dysku Google i OneDrive, ale pierwsze wczytanie listy plików może trwać kilka sekund. Plik dopowiedzeń synchronizuje się razem z notatkami, więc zobaczysz je też na drugim komputerze z czytnikiem.</div>
-  <div class="uwaga"><b>Port 8797 jest zajęty.</b> Ustaw zmienną środowiskową <code>CZYTNIK_PORT</code> na inny numer, np. 8798.</div>
+Cześć. / Dziś pokażę Ci, jak przygotować ofertę
+dla klienta w kwadrans zamiast w dwa dni. //</div>
+      </div>
+      <div>
+        <p class="etykieta">Tak pokazuje go Czytnik MD</p>
+        <div class="ekran"><img src="img/czytnik-ciemny.png" width="1500" height="900" alt="Ten sam plik w Czytniku MD" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
 
-  <h2>Pytania i odpowiedzi</h2>
-  <details><summary>Czy czytnik wysyła coś do internetu?</summary><p>Nie. Serwer działa tylko na Twoim komputerze (127.0.0.1), a biblioteka do Markdowna jest w repozytorium. Linki do stron internetowych otwierają się w nowym oknie dopiero po kliknięciu.</p></details>
-  <details><summary>Czy może zepsuć mój plik .md?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik dopowiedzeń <code>*.dopowiedzenia.json</code>.</p></details>
-  <details><summary>Jak zmienić folder z notatkami?</summary><p>Usuń plik <code>ustawienia.json</code> z folderu programu i uruchom skrót. Czytnik zapyta o folder od nowa.</p></details>
-  <details><summary>Jak usunąć czytnik?</summary><p>Uruchom <code>Usun z menu.cmd</code> (zdejmuje też wpis z <i>Otwórz za pomocą</i>), skasuj skrót z pulpitu i folder programu. Jeśli czytnik był domyślnym programem dla <code>.md</code>, wybierz inny przez <i>Otwórz za pomocą → Zawsze</i>.</p></details>
-  <details><summary>Co to za plik CzytnikMD.exe?</summary><p>Mały program uruchamiający, który instalator buduje na Twoim komputerze z pliku <code>narzedzia/CzytnikMD.cs</code> (kompilatorem C# wbudowanym w Windows). Windows pokazuje w <i>Otwórz za pomocą</i> tylko programy .exe, dlatego jest potrzebny. Uruchamia Pythona z <code>czytnik.py</code> i niczego więcej nie robi.</p></details>
-  <details><summary>Dlaczego podział linii z pliku znika?</summary><p>Tak jak w Markdownie: pojedynczy Enter nie zaczyna nowej linii. Jeśli piszesz scenariusz zdanie pod zdaniem, włącz w ustawieniach tekstu (<b>Aa</b>) opcję <i>Zachowaj podział linii z pliku</i>.</p></details>
-  <details><summary>Czy działa na Macu?</summary><p>Serwer w Pythonie tak (<code>python3 czytnik.py</code> z Chrome w systemie), ale skrót, menu i okno aplikacji są przygotowane pod Windows.</p></details>
+  <!-- KORZYŚCI -->
+  <section id="jak-dziala">
+    <div class="sec-head">
+      <p class="eyebrow">Co dostajesz</p>
+      <h2>Czytasz wygodnie, mówisz płynnie, dopisujesz bez psucia pliku</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h8"/></svg></div>
+        <h3>Czytelnie jak w Obsidianie</h3>
+        <p>Właściwości z nagłówka pliku, tagi, ramki <code>[!warning]</code>, tabele, listy zadań, linki <code>[[...]]</code> i obrazki z vaulta.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+        <h3>Prompter w jednym klawiszu</h3>
+        <p>Spacja uruchamia przewijanie, strzałki zmieniają tempo bez zatrzymywania. Widzisz tempo w słowach na minutę i czas do końca.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></div>
+        <h3>Dopowiedzenia i zrzuty</h3>
+        <p>Między akapitami dopisujesz uwagi i wklejasz obrazki (Ctrl+V). Zapisują się obok pliku, a sam plik .md się nie zmienia.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></div>
+        <h3>Odświeża się sam</h3>
+        <p>Gdy ktoś (np. Claude) poprawi plik na dysku, czytnik pokazuje nową wersję i zostaje w tym samym miejscu tekstu.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
+        <h3>Ciemny albo jasny</h3>
+        <p>Ciemne tło domyślnie, jasne jednym klawiszem. Rozmiar tekstu i szerokość kolumny, także na całe okno.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <h3>Prywatnie, na Twoim komputerze</h3>
+        <p>Bez konta, bez chmury, bez analityki. Twoje notatki nie wychodzą z komputera.</p>
+      </div>
+    </div>
+  </section>
 
-  <footer>Czytnik MD BudujemyAI · Apache License 2.0 · Copyright 2026 Daniel Baranowski, BudujemyAI</footer>
-</main>
+  <!-- FUNKCJE -->
+  <section>
+    <div class="funkcja">
+      <div class="funkcja-tekst">
+        <p class="eyebrow">Autoprzewijanie</p>
+        <h2>Tekst sam jedzie w dół, w Twoim tempie</h2>
+        <ul>
+          <li><b>Spacja</b> albo ▶ — start i stop.</li>
+          <li><b>→ i ←</b> w trakcie przewijania — szybciej i wolniej, bez zatrzymywania.</li>
+          <li><b>20 poziomów tempa</b> i podgląd w słowach na minutę, żebyś wiedział, czy zdążysz.</li>
+          <li>Kółkiem myszy przesuniesz tekst w trakcie, a pasek przygasa, żeby nie przeszkadzał.</li>
+          <li>Opcjonalna <b>linia czytania</b> na wysokości 1/3 ekranu.</li>
+        </ul>
+      </div>
+      <div class="ekran"><div class="kropki"><i></i><i></i><i></i></div><img src="img/czytnik-ciemny.png" width="1500" height="900" alt="Pasek przewijania na dole okna czytnika: przycisk start, suwak tempa, słowa na minutę i czas do końca" loading="lazy"></div>
+    </div>
+    <div class="funkcja odwrotnie">
+      <div class="funkcja-tekst">
+        <p class="eyebrow">Dopowiedzenia i panele</p>
+        <h2>Twoje uwagi przy tekście, nie w tekście</h2>
+        <ul>
+          <li>Najedź między akapity i kliknij <b>+</b> albo naciśnij <b>N</b> w miejscu czytania.</li>
+          <li><b>Ctrl+V</b> wkleja zrzut ekranu jako dopowiedzenie, <b>Ctrl+Enter</b> zapisuje.</li>
+          <li>Dopowiedzenia trafiają do pliku <code>nazwa.dopowiedzenia.json</code> obok. Po zmianie scenariusza zostają przy swoim akapicie.</li>
+          <li><b>Spis treści</b> i <b>lista plików</b> z wyszukiwarką chowasz przyciskiem „−”, a przywracasz ikoną w pasku.</li>
+        </ul>
+      </div>
+      <div class="ekran"><div class="kropki"><i></i><i></i><i></i></div><img src="img/czytnik-jasny.png" width="1500" height="900" alt="Czytnik MD w jasnym motywie: spis treści, tabela, ramka ze wskazówką i lista zadań" loading="lazy"></div>
+    </div>
+  </section>
+
+  <!-- PORÓWNANIE -->
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">Porównanie</p>
+      <h2>Czym to się różni od przeglądarki i Obsidiana</h2>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead><tr><th></th><th>Plik .md w przeglądarce</th><th>Obsidian</th><th class="nasz">Czytnik MD</th></tr></thead>
+        <tbody>
+          <tr><td>Czytelny wygląd (nagłówki, ramki, tabele)</td><td><span class="pill bad">surowy tekst</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
+          <tr><td>Autoprzewijanie jak w prompterze</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">tylko z wtyczkami</span></td><td class="nasz"><span class="pill ok">Spacja + strzałki</span></td></tr>
+          <tr><td>Notatki i obrazki bez zmiany pliku</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">dopisujesz do pliku</span></td><td class="nasz"><span class="pill ok">osobny plik obok</span></td></tr>
+          <tr><td>Tempo w słowach na minutę i czas do końca</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
+          <tr><td>Odświeżanie po zmianie pliku na dysku</td><td><span class="pill warn">ręcznie (F5)</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak, w tym samym miejscu</span></td></tr>
+          <tr><td>Działa bez internetu i bez konta</td><td><span class="pill ok">tak</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WYMAGANIA -->
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">Wymagania</p>
+      <h2>Czego potrzebujesz</h2>
+      <p>Na razie tylko komputer z Windows. Wersji na telefon nie ma.</p>
+    </div>
+    <div class="req">
+      <div><b>Windows 10 lub 11</b><span>Zwykłe konto użytkownika wystarczy.</span></div>
+      <div><b>Python 3.10+</b><span>Bezpłatnie z python.org, przy instalacji zaznacz „Add python.exe to PATH”.</span></div>
+      <div><b>Microsoft Edge lub Google Chrome</b><span>Edge jest w każdym Windowsie. Czytnik otwiera się w jego oknie, bez paska adresu.</span></div>
+      <div><b>Folder z notatkami</b><span>Vault Obsidiana albo dowolny folder z plikami .md, także na Dysku Google.</span></div>
+    </div>
+  </section>
+
+  <!-- INSTALACJA -->
+  <section id="instalacja">
+    <div class="sec-head">
+      <p class="eyebrow">Instalacja</p>
+      <h2>Trzy kroki, około 5 minut</h2>
+    </div>
+    <ol class="kroki">
+      <li><h3>Pobierz i rozpakuj</h3><p>Kliknij „Pobierz na komputer”, zaakceptuj regulamin i politykę prywatności, rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code> (nie na Dysk Google).</p></li>
+      <li><h3>Uruchom Zainstaluj.cmd</h3><p>Dwuklik w pliku. Powstanie skrót „Czytnik MD” na pulpicie, a pliki .md dostaną „Otwórz za pomocą → Czytnik MD”. Jeśli Windows zapyta, wybierz „Więcej informacji → Uruchom mimo to”.</p></li>
+      <li><h3>Wskaż folder z notatkami</h3><p>Przy pierwszym starcie skrótu wybierz swój vault. Gotowe: lista plików po prawej, Spacja i czytasz.</p></li>
+    </ol>
+    <p class="pod-przyciskiem">Chcesz, żeby każdy plik .md otwierał się w czytniku dwuklikiem? Prawy przycisk na pliku → Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze.</p>
+  </section>
+
+  <!-- KLAWISZE -->
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">Ściąga</p>
+      <h2>Klawisze</h2>
+    </div>
+    <div class="klawisze">
+      <div class="klawisz"><kbd>Spacja</kbd><span>start / stop przewijania</span></div>
+      <div class="klawisz"><div><kbd>→</kbd> <kbd>←</kbd></div><span>szybciej / wolniej w trakcie przewijania</span></div>
+      <div class="klawisz"><div><kbd>↑</kbd> <kbd>↓</kbd></div><span>szybciej / wolniej</span></div>
+      <div class="klawisz"><div><kbd>+</kbd> <kbd>−</kbd></div><span>większy / mniejszy tekst</span></div>
+      <div class="klawisz"><kbd>N</kbd><span>nowe dopowiedzenie w miejscu czytania</span></div>
+      <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>V</kbd></div><span>wklej obrazek jako dopowiedzenie</span></div>
+      <div class="klawisz"><kbd>F</kbd><span>tryb skupienia (bez paneli)</span></div>
+      <div class="klawisz"><kbd>T</kbd><span>jasny / ciemny</span></div>
+      <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>F</kbd></div><span>szukaj w plikach</span></div>
+      <div class="klawisz"><kbd>?</kbd><span>ściąga skrótów w aplikacji</span></div>
+    </div>
+  </section>
+
+  <!-- PRYWATNOŚĆ -->
+  <section id="prywatnosc">
+    <div class="ramka">
+      <p class="eyebrow">Prywatność</p>
+      <h2>Twoje notatki zostają u Ciebie</h2>
+      <ul>
+        <li>Aplikacja działa tylko na Twoim komputerze i niczego nie wysyła: ani plików, ani dopowiedzeń, ani statystyk.</li>
+        <li>Plik <code>.md</code> nigdy nie jest zmieniany. Dopowiedzenia trafiają do osobnego pliku obok.</li>
+        <li>Ta strona nie używa cookies ani analityki i nie zapisuje, kto zaakceptował regulamin.</li>
+        <li>Kod jest otwarty (Apache 2.0) i jest w całości w paczce, więc możesz sprawdzić, co robi.</li>
+      </ul>
+      <p>Szczegóły: <a href="polityka-prywatnosci">Polityka prywatności</a> · <a href="regulamin">Regulamin</a></p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="pytania">
+    <div class="sec-head">
+      <p class="eyebrow">Pytania</p>
+      <h2>Najczęstsze pytania</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
+      <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
+      <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta, a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
+      <details><summary>Czy jest wersja na telefon albo Maca?</summary><p>Na razie nie. Czytnik jest przygotowany pod Windows 10 i 11. Na telefonie możesz wysłać sobie link do tej strony i pobrać czytnik na komputerze.</p></details>
+      <details><summary>Windows pokazuje „System Windows ochronił ten komputer”.</summary><p>Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania.</p></details>
+      <details><summary>Nie widzę czytnika w menu prawego przycisku.</summary><p>Jest w „Otwórz za pomocą → Czytnik MD”. Osobna pozycja „Otwórz w Czytniku MD” w Windows 11 jest schowana pod „Pokaż więcej opcji” (albo Shift + prawy przycisk).</p></details>
+      <details><summary>Jak odinstalować?</summary><p>Uruchom <code>Usun z menu.cmd</code> z folderu czytnika, usuń skrót z pulpitu i folder programu. Twoje pliki .md zostają nietknięte.</p></details>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <p class="eyebrow cta-eyebrow">Gotowe do pobrania</p>
+    <h2>Pobierz Czytnik MD na komputer</h2>
+    <p>Bezpłatnie, bez konta i bez zapisu na listę mailową. Przed pobraniem zaakceptuj regulamin i politykę prywatności.</p>
+    <button class="btn btn-glowny" data-pobierz>
+      <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      Pobierz na komputer
+    </button>
+    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.0.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+  </section>
+
+  <footer class="stopka">
+    <nav>
+      <a href="regulamin">Regulamin</a>
+      <a href="polityka-prywatnosci">Polityka prywatności</a>
+      <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Licencja Apache 2.0</a>
+      <a href="mailto:ai@baranowski.consulting">Kontakt</a>
+    </nav>
+    <p>Czytnik MD · Copyright 2026 Daniel Baranowski, BudujemyAI · ul. Ludwika Zamenhofa 26/4, 58-105 Świdnica · NIP 8842837406</p>
+    <p>Zawiera bibliotekę markdown-it (licencja MIT).</p>
+  </footer>
+</div>
+
+<!-- OKNO POBIERANIA -->
+<dialog class="pobierz" id="okno-pobierz" aria-labelledby="pobierz-tytul">
+  <div class="pobierz-w">
+    <div class="pobierz-gora">
+      <h2 id="pobierz-tytul">Pobierz Czytnik MD</h2>
+      <button class="zamknij" id="btn-zamknij" aria-label="Zamknij">×</button>
+    </div>
+    <label class="zgoda">
+      <input type="checkbox" id="zgoda-regulamin">
+      <span>Akceptuję <a href="regulamin" target="_blank" rel="noopener">regulamin użytkowania aplikacji</a>.</span>
+    </label>
+    <label class="zgoda">
+      <input type="checkbox" id="zgoda-polityka">
+      <span>Akceptuję <a href="polityka-prywatnosci" target="_blank" rel="noopener">politykę prywatności</a>.</span>
+    </label>
+    <div id="na-komputer" class="przyciski">
+      <a class="btn btn-glowny" id="btn-pobierz-plik" href="pobierz/" aria-disabled="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Pobierz na komputer
+      </a>
+    </div>
+    <p class="pod-przyciskiem" id="podpowiedz-zgody">Zaznacz oba pola, żeby odblokować pobieranie.</p>
+    <div id="na-telefon" class="telefon" hidden>
+      <p><b>Czytnik działa na komputerze z Windows.</b> Na telefonie nie da się go uruchomić. Wyślij sobie link i pobierz czytnik na komputerze.</p>
+      <div><button class="btn btn-drugi btn-maly" id="btn-wyslij-link" type="button">Wyślij sobie link</button></div>
+    </div>
+    <div class="plik-info">
+      <span id="info-plik">Paczka ZIP z aplikacją, licencją i instrukcją</span>
+      <span>SHA-256: <span class="mono" id="info-sha">—</span></span>
+      <span>Zaznaczenie pól nie jest nigdzie zapisywane. Licencja: Apache 2.0.</span>
+    </div>
+  </div>
+</dialog>
+
+<noscript><p class="bez-js">Pobieranie wymaga włączonego JavaScriptu (okno z akceptacją regulaminu).</p></noscript>
+<script src="strona.js"></script>
 </body>
 </html>

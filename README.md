@@ -6,7 +6,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 
 ![Czytnik MD — scenariusz z ramką ostrzeżenia, dopowiedzeniem i paskiem przewijania](docs/zrzut.png)
 
-Instrukcja krok po kroku, pułapki i pytania: [`strona/index.html`](strona/index.html) (otwórz w przeglądarce).
+**Strona i pobieranie: [czytnikmd.budujemyai.pl](https://czytnikmd.budujemyai.pl)** (źródło w [`strona/`](strona/): opis, instalacja, [regulamin](strona/regulamin.html) i [polityka prywatności](strona/polityka-prywatnosci.html)).
 
 ## Co potrafi
 
@@ -40,6 +40,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 |---|---|
 | `Spacja` | start / stop przewijania |
 | `↑` `↓` | szybciej / wolniej |
+| `→` `←` | szybciej / wolniej w trakcie przewijania (bez zatrzymywania) |
 | `+` `−` | większy / mniejszy tekst |
 | `N` | nowe dopowiedzenie w miejscu czytania |
 | `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
@@ -74,8 +75,16 @@ Dodaj do menu.cmd        tylko „Otwórz za pomocą” i menu prawego przycisku
 Usun z menu.cmd          usuwa pozycję z menu
 przyklad/                przykładowy scenariusz z dopowiedzeniem
 testy/                   testy serwera: python -m unittest discover -s testy
-strona/index.html        strona know-how
+strona/                  strona czytnikmd.budujemyai.pl (Vercel): opis, regulamin, polityka, pobieranie
+narzedzia/paczka.py      buduje strona/pobierz/czytnik-md-<wersja>.zip + info.json
+WERSJA                   numer wersji paczki
 ```
+
+## Wydanie nowej wersji
+
+1. Zmień numer w `WERSJA`, zrób commit.
+2. `python narzedzia/paczka.py` — paczka ZIP z ostatniego commita (bez `strona/` i plików lokalnych) i `strona/pobierz/info.json` z rozmiarem i SHA-256.
+3. Z folderu `strona`: `npx vercel@68.0.0 deploy --prod --yes --scope daniel-baranowski-budujemy-ai`.
 
 ## Licencja
 

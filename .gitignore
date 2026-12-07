@@ -5,3 +5,6 @@ __pycache__/
 *.tmp
 CzytnikMD.exe
 instalacja.log
+strona/pobierz/
+strona/.vercel/
+strona/.env*

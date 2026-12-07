@@ -895,6 +895,7 @@
     LS.set("poziom", P.poziom);
     $("suwak").value = P.poziom;
     $("wartosc").textContent = P.poziom;
+    if (P.gra) uspokojWkrotce(); // pokaż na chwilę przygaszony pasek z nowym tempem
     aktualizujInfo();
   }
 
@@ -1076,6 +1077,9 @@
       if (k === " " || k === "Spacebar") przelaczGranie();
       else if (k === "ArrowUp") ustawPoziom(P.poziom + 1);
       else if (k === "ArrowDown") ustawPoziom(P.poziom - 1);
+      // → / ← zmieniają tempo tylko w trakcie przewijania (bez zatrzymywania); gdy tekst stoi, działają zwyczajnie
+      else if (k === "ArrowRight" && P.gra) ustawPoziom(P.poziom + 1);
+      else if (k === "ArrowLeft" && P.gra) ustawPoziom(P.poziom - 1);
       else if (k === "+" || k === "=") ustawRozmiar(LS.get("rozmiar", 17) + 1);
       else if (k === "-" || k === "_") ustawRozmiar(LS.get("rozmiar", 17) - 1);
       else if (k === "f" || k === "F") document.body.classList.toggle("skupienie");

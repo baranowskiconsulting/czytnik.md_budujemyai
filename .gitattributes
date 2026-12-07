@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.png binary
 *.ico binary
+strona/ export-ignore
+.gitattributes export-ignore
