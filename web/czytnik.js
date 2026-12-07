@@ -961,6 +961,14 @@
     $(przycisk).classList.toggle("wlaczony", !ukryty);
   }
 
+  // Klawisze E / R: w trybie skupienia panel ma się pokazać (wyjście ze skupienia), poza nim przełączyć.
+  function panelKlawiszem(klasa, przycisk) {
+    if (document.body.classList.contains("skupienie")) {
+      document.body.classList.remove("skupienie");
+      if (document.body.classList.contains(klasa)) przelaczPanel(klasa, przycisk);
+    } else przelaczPanel(klasa, przycisk);
+  }
+
   // ------------------------------------------------------------------ oko: niewidoczne w nagraniu
   // Działa tylko we własnym oknie czytnika (CzytnikMD.exe z WebView2), które ukrywa się przed
   // przechwytywaniem ekranu (SetWindowDisplayAffinity). W zwykłej przeglądarce przycisku nie ma.
@@ -1120,6 +1128,8 @@
       else if (k === "-" || k === "_") ustawRozmiar(LS.get("rozmiar", 17) - 1);
       else if (k === "f" || k === "F") document.body.classList.toggle("skupienie");
       else if (k === "t" || k === "T") przelaczMotyw();
+      else if (k === "e" || k === "E") panelKlawiszem("bez-spisu", "btn-spis");
+      else if (k === "r" || k === "R") panelKlawiszem("bez-drzewa", "btn-drzewo");
       else if (k === "n" || k === "N") otworzEdytor({ k: blokCzytania() });
       else if (k === "?") przelaczOkienko("okno-pomoc");
       else if (k === "Home") { $("przewijak").scrollTop = 0; P.pozycja = 0; }

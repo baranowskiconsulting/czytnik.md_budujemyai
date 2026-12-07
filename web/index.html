@@ -19,10 +19,10 @@
     <div class="okruszki" id="okruszki"></div>
     <span class="znacznik-ukrycia" id="znacznik-ukrycia" title="Okno jest niewidoczne w nagraniach i zrzutach ekranu. Ty widzisz je normalnie." hidden>niewidoczne w nagraniu</span>
     <div class="narzedzia">
-      <button class="ikona" id="btn-spis" title="Spis treści — pokaż / schowaj">
+      <button class="ikona" id="btn-spis" title="Spis treści — pokaż / schowaj (E)">
         <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
       </button>
-      <button class="ikona" id="btn-drzewo" title="Szukaj w plikach i lista plików — pokaż / schowaj">
+      <button class="ikona" id="btn-drzewo" title="Szukaj w plikach i lista plików — pokaż / schowaj (R)">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8.5h1M17.5 11.5h1"/></svg>
       </button>
       <span class="sep-ikon"></span>
@@ -49,7 +49,7 @@
 
 <div class="uklad">
   <nav class="spis" id="spis" aria-label="Spis treści">
-    <div class="spis-gora"><span class="tytul">Spis treści</span><button class="zwin" id="zwin-spis" title="Schowaj spis treści">−</button></div>
+    <div class="spis-gora"><span class="tytul">Spis treści</span><button class="zwin" id="zwin-spis" title="Schowaj spis treści (E)">−</button></div>
     <div class="spis-lista" id="spis-lista"></div>
   </nav>
   <div class="srodek">
@@ -81,7 +81,7 @@
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
         <input id="filtr" type="search" placeholder="Szukaj w plikach…" autocomplete="off" spellcheck="false">
       </div>
-      <button class="zwin" id="zwin-drzewo" title="Schowaj panel plików">−</button>
+      <button class="zwin" id="zwin-drzewo" title="Schowaj panel plików (R)">−</button>
     </div>
     <div class="drzewo-lista" id="drzewo-lista"></div>
   </aside>
@@ -108,6 +108,8 @@
     <dt>+ −</dt><dd>większy / mniejszy tekst</dd>
     <dt>N</dt><dd>nowe dopowiedzenie w miejscu czytania</dd>
     <dt>Ctrl+V</dt><dd>wklej obrazek jako dopowiedzenie w miejscu czytania</dd>
+    <dt>E</dt><dd>spis treści — pokaż / schowaj</dd>
+    <dt>R</dt><dd>szukaj w plikach i lista plików — pokaż / schowaj</dd>
     <dt>F</dt><dd>tryb skupienia (bez paneli)</dd>
     <dt>T</dt><dd>jasny / ciemny</dd>
     <dt>ikona oka</dt><dd>ukryj okno przed nagrywaniem ekranu (np. OBS) — Ty widzisz je dalej</dd>

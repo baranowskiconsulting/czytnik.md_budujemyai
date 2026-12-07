@@ -45,6 +45,8 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `+` `−` | większy / mniejszy tekst |
 | `N` | nowe dopowiedzenie w miejscu czytania |
 | `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
+| `E` | spis treści — pokaż / schowaj |
+| `R` | szukaj w plikach i lista plików — pokaż / schowaj |
 | `F` | tryb skupienia (bez paneli) |
 | `T` | jasny / ciemny |
 | ikona oka | okno niewidoczne w nagraniu ekranu (tylko we własnym oknie czytnika) |
