@@ -937,7 +937,7 @@
   function ustawSzerokosc(w) {
     const poz = zapamietajPozycje();
     LS.set("szerokosc", w);
-    document.documentElement.style.setProperty("--kolumna", w + "px");
+    document.documentElement.style.setProperty("--kolumna", w ? w + "px" : "100%");
     for (const b of $("szerokosci").children) b.classList.toggle("wybrany", Number(b.dataset.w) === w);
     przywrocPozycje(poz);
     aktualizujInfo();
@@ -969,6 +969,8 @@
     $("btn-motyw").addEventListener("click", przelaczMotyw);
     $("btn-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("btn-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
+    $("zwin-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
+    $("zwin-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
     $("btn-ustawienia").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-ustawienia"); });
     $("btn-pomoc").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-pomoc"); });
     $("btn-mniejszy").addEventListener("click", () => ustawRozmiar(LS.get("rozmiar", 17) - 1));

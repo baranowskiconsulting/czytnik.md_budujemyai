@@ -12,18 +12,19 @@
 
 <header class="gora">
   <div class="karty">
-    <button class="ikona" id="btn-spis" title="Spis treści">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-    </button>
     <div class="karta" id="karta"><span id="tytul-karty">Czytnik MD</span></div>
     <div class="odstep"></div>
-    <button class="ikona" id="btn-drzewo" title="Pliki">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
-    </button>
   </div>
   <div class="okruszki-rzad">
     <div class="okruszki" id="okruszki"></div>
     <div class="narzedzia">
+      <button class="ikona" id="btn-spis" title="Spis treści — pokaż / schowaj">
+        <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+      </button>
+      <button class="ikona" id="btn-drzewo" title="Szukaj w plikach i lista plików — pokaż / schowaj">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8.5h1M17.5 11.5h1"/></svg>
+      </button>
+      <span class="sep-ikon"></span>
       <button class="ikona" id="btn-otworz" title="Otwórz plik z dysku">
         <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       </button>
@@ -42,7 +43,10 @@
 </header>
 
 <div class="uklad">
-  <nav class="spis" id="spis" aria-label="Spis treści"><div class="spis-lista" id="spis-lista"></div></nav>
+  <nav class="spis" id="spis" aria-label="Spis treści">
+    <button class="zwin" id="zwin-spis" title="Schowaj spis treści">−</button>
+    <div class="spis-lista" id="spis-lista"></div>
+  </nav>
   <div class="srodek">
   <main class="przewijak" id="przewijak">
     <div class="postep" id="postep"></div>
@@ -67,9 +71,12 @@
   <div class="linia-czytania" id="linia-czytania" hidden></div>
   </div>
   <aside class="drzewo" id="drzewo" aria-label="Pliki">
-    <div class="filtr">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
-      <input id="filtr" type="search" placeholder="Szukaj w plikach…" autocomplete="off" spellcheck="false">
+    <div class="drzewo-gora">
+      <div class="filtr">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+        <input id="filtr" type="search" placeholder="Szukaj w plikach…" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="zwin" id="zwin-drzewo" title="Schowaj panel plików">−</button>
     </div>
     <div class="drzewo-lista" id="drzewo-lista"></div>
   </aside>
@@ -81,7 +88,7 @@
     <div class="grupa"><button id="btn-mniejszy" title="Mniejszy (−)">A−</button><span id="rozmiar">17</span><button id="btn-wiekszy" title="Większy (+)">A+</button></div></div>
   <div class="wiersz"><span>Szerokość kolumny</span>
     <div class="grupa" id="szerokosci">
-      <button data-w="620">wąska</button><button data-w="760">średnia</button><button data-w="960">szeroka</button>
+      <button data-w="620">wąska</button><button data-w="760">średnia</button><button data-w="960">szeroka</button><button data-w="0">pełna</button>
     </div></div>
   <label class="wiersz"><span>Zachowaj podział linii z pliku</span><input type="checkbox" id="chk-linie"></label>
   <label class="wiersz"><span>Linia czytania podczas przewijania</span><input type="checkbox" id="chk-linia"></label>
