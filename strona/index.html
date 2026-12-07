@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Czytnik MD — know-how</title>
+<meta name="description" content="Czytnik MD BudujemyAI: czytelny podgląd plików Markdown z autoprzewijaniem i dopowiedzeniami. Instalacja, obsługa, pułapki.">
+<link rel="icon" href="../web/ikona.svg" type="image/svg+xml">
+<style>
+  :root {
+    --tlo: #1b1b1a; --karta: #242423; --tekst: #dedcd7; --mocny: #f7f6f3; --slaby: #9a9893;
+    --ramka: rgba(255,255,255,.10); --akcent: #a796ff; --akcent-tlo: rgba(167,150,255,.10);
+    --ostrz: #f0a040; --ostrz-tlo: rgba(226,112,0,.10); --kod: rgba(255,255,255,.08);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --tlo: #ecebe7; --karta: #fdfcfa; --tekst: #2b2a28; --mocny: #121211; --slaby: #6a6863;
+      --ramka: rgba(0,0,0,.16); --akcent: #5b43d6; --akcent-tlo: rgba(109,84,230,.08);
+      --ostrz: #b35a00; --ostrz-tlo: rgba(226,112,0,.08); --kod: rgba(0,0,0,.06);
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--tlo); color: var(--tekst); font: 17px/1.65 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { color: var(--mocny); font-size: 2.1em; line-height: 1.2; margin: 0 0 .3em; }
+  h2 { color: var(--mocny); font-size: 1.35em; margin: 2.2em 0 .6em; padding-top: .4em; border-top: 1px solid var(--ramka); }
+  h3 { color: var(--mocny); font-size: 1.05em; margin: 1.4em 0 .4em; }
+  p { margin: .6em 0; }
+  a { color: var(--akcent); }
+  code, kbd { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; background: var(--kod); padding: .1em .4em; border-radius: 4px; }
+  kbd { border: 1px solid var(--ramka); border-bottom-width: 2px; }
+  .wstep { font-size: 1.12em; color: var(--tekst); }
+  .zrzut { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--ramka); margin: 1.6em 0; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  .karty { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1.2em 0; }
+  .karta { background: var(--karta); border: 1px solid var(--ramka); border-radius: 10px; padding: 14px 16px; }
+  .karta b { display: block; color: var(--mocny); margin-bottom: .2em; }
+  .karta span { color: var(--slaby); font-size: .92em; }
+  ol.kroki { padding-left: 1.3em; }
+  ol.kroki li { margin: .55em 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .95em; }
+  th, td { text-align: left; padding: .5em .7em; border-bottom: 1px solid var(--ramka); vertical-align: top; }
+  th { color: var(--mocny); }
+  .uwaga { background: var(--ostrz-tlo); border: 1px solid var(--ramka); border-left: 3px solid var(--ostrz); border-radius: 8px; padding: .7em 1em; margin: 1em 0; }
+  .uwaga b:first-child { color: var(--ostrz); }
+  .dop { background: var(--akcent-tlo); border: 1px solid var(--ramka); border-left: 3px solid var(--akcent); border-radius: 8px; padding: .7em 1em; margin: 1em 0; }
+  details { background: var(--karta); border: 1px solid var(--ramka); border-radius: 8px; padding: .5em 1em; margin: .6em 0; }
+  summary { cursor: pointer; color: var(--mocny); font-weight: 600; }
+  footer { margin-top: 3em; color: var(--slaby); font-size: .9em; }
+  @media (max-width: 600px) { body { font-size: 16px; } h1 { font-size: 1.7em; } th:nth-child(3), td:nth-child(3) { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Czytnik MD</h1>
+  <p class="wstep">Pliki Markdown (np. z Obsidiana) czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i z własnymi dopowiedzeniami między akapitami. Bez internetu, bez kont, na Twoim komputerze.</p>
+
+  <img class="zrzut" src="../docs/zrzut.png" alt="Okno Czytnika MD: scenariusz z ramką ostrzeżenia, fioletowym dopowiedzeniem i paskiem przewijania na dole">
+
+  <div class="karty">
+    <div class="karta"><b>Czytelnie</b><span>Właściwości, tagi, ramki callout, tabele i obrazki jak w Obsidianie.</span></div>
+    <div class="karta"><b>Prompter</b><span>Spacja uruchamia przewijanie, strzałki zmieniają tempo.</span></div>
+    <div class="karta"><b>Dopowiedzenia</b><span>Tekst i obrazki między akapitami, bez zmiany pliku .md.</span></div>
+    <div class="karta"><b>Na żywo</b><span>Zmiana pliku na dysku od razu widoczna w oknie.</span></div>
+  </div>
+
+  <h2>Czego potrzebujesz</h2>
+  <ul>
+    <li><b>Windows 10 lub 11.</b></li>
+    <li><b>Python 3.10 lub nowszy</b> z <a href="https://www.python.org/downloads/">python.org</a>. Przy instalacji zaznacz <i>Add python.exe to PATH</i>.</li>
+    <li><b>Microsoft Edge</b> (jest w każdym Windowsie) albo Google Chrome.</li>
+  </ul>
+
+  <h2>Instalacja krok po kroku</h2>
+  <ol class="kroki">
+    <li>Pobierz repozytorium: <b>Code → Download ZIP</b> i rozpakuj, np. do <code>C:\dev\czytnik-md</code>. Nie trzymaj programu na Dysku Google ani OneDrive.</li>
+    <li>Kliknij dwukrotnie <code>Zainstaluj.cmd</code>. Okno pokaże dwie linie: skrót na pulpicie i pozycję w menu. Naciśnij dowolny klawisz, żeby je zamknąć.</li>
+    <li>Uruchom skrót <b>Czytnik MD</b> z pulpitu. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).</li>
+    <li>Gotowe. Wybierz plik z listy po prawej albo kliknij prawym przyciskiem plik <code>.md</code> w Eksploratorze.</li>
+  </ol>
+  <p>Wolisz z Claude Code? Otwórz folder repozytorium i napisz: <i>„Przeczytaj CLAUDE.md i zainstaluj mi czytnik”</i>.</p>
+
+  <h2>Obsługa</h2>
+  <h3>Otwieranie plików</h3>
+  <ul>
+    <li><b>Lista po prawej</b> pokazuje pliki <code>.md</code> z Twojego folderu. Pole <i>Szukaj w plikach</i> (albo <kbd>Ctrl</kbd>+<kbd>F</kbd>) filtruje po nazwie i folderze, <kbd>Enter</kbd> otwiera pierwszy wynik.</li>
+    <li><b>Prawy przycisk</b> na pliku <code>.md</code> → <i>Pokaż więcej opcji</i> → <i>Otwórz w Czytniku MD</i>. Działa też z plikami spoza folderu notatek.</li>
+    <li><b>Ikona folderu</b> u góry otwiera okno wyboru pliku z dysku.</li>
+    <li>Linki <code>[[...]]</code> w tekście otwierają kolejne notatki. Czytnik pamięta, gdzie skończyłeś czytać w każdym pliku.</li>
+  </ul>
+
+  <h3>Autoprzewijanie</h3>
+  <p>Naciśnij <kbd>Spacja</kbd> albo przycisk ▶ na dole. Tempo zmieniasz strzałkami <kbd>↑</kbd> <kbd>↓</kbd> albo suwakiem (20 poziomów). Obok widać szacowane tempo w słowach na minutę i czas do końca pliku.</p>
+  <ul>
+    <li>W trakcie przewijania pasek przygasa, żeby nie przeszkadzał. Wraca po ruchu myszą.</li>
+    <li>Kółkiem myszy przesuniesz tekst bez zatrzymywania przewijania.</li>
+    <li>W ustawieniach tekstu (ikona <b>Aa</b>) włączysz <i>linię czytania</i>: cienką kreskę na wysokości 1/3 okna.</li>
+    <li><kbd>F</kbd> chowa panele (tryb skupienia), <kbd>+</kbd> <kbd>−</kbd> zmieniają rozmiar tekstu.</li>
+  </ul>
+
+  <h3>Dopowiedzenia i obrazki</h3>
+  <div class="dop"><b>Przykład dopowiedzenia.</b> Tak wygląda Twoja notatka w tekście: fioletowa ramka z podpisem „Dopowiedzenie”.</div>
+  <ol class="kroki">
+    <li>Najedź myszą <b>między dwa akapity</b>: pojawi się kreska z <b>+</b>. Kliknij ją. Możesz też nacisnąć <kbd>N</kbd>: dopowiedzenie powstanie w miejscu czytania.</li>
+    <li>Wpisz tekst (działa pogrubienie <code>**tak**</code> i listy). Obrazek wklejasz <kbd>Ctrl</kbd>+<kbd>V</kbd>, przeciągasz z dysku albo dodajesz przyciskiem <i>Dodaj obrazek</i>.</li>
+    <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> zapisuje, <kbd>Esc</kbd> anuluje.</li>
+  </ol>
+  <p>Zrzut ekranu w schowku? Naciśnij <kbd>Ctrl</kbd>+<kbd>V</kbd> w czasie czytania, a czytnik od razu otworzy nowe dopowiedzenie z tym obrazkiem.</p>
+  <p>Po najechaniu na dopowiedzenie zobaczysz przyciski <i>Edytuj</i> i <i>Usuń</i>.</p>
+
+  <h3>Gdzie są zapisane dopowiedzenia</h3>
+  <p>W pliku <code>&lt;nazwa pliku&gt;.dopowiedzenia.json</code> obok czytanego pliku. Obrazki są w środku (zmniejszone do 1600 px szerokości), więc nie powstają żadne dodatkowe foldery. <b>Sam plik .md się nie zmienia.</b> Obsidian pliku <code>.json</code> nie pokazuje. Gdy usuniesz ostatnie dopowiedzenie, plik znika.</p>
+  <p>Jeśli akapit, po którym dodałeś dopowiedzenie, zmieni się albo zniknie, dopowiedzenie nie ginie: trafia na koniec dokumentu do sekcji <i>Nieprzypięte dopowiedzenia</i> z cytatem, po czym było.</p>
+
+  <h2>Klawisze</h2>
+  <table>
+    <tr><th>Klawisz</th><th>Działanie</th><th>Uwagi</th></tr>
+    <tr><td><kbd>Spacja</kbd></td><td>start / stop przewijania</td><td>nie działa w czasie pisania dopowiedzenia</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>szybciej / wolniej</td><td>tempo zapamiętane</td></tr>
+    <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>większy / mniejszy tekst</td><td>13–34 px</td></tr>
+    <tr><td><kbd>N</kbd></td><td>nowe dopowiedzenie</td><td>w miejscu czytania</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>wklej obrazek jako dopowiedzenie</td><td>w miejscu czytania</td></tr>
+    <tr><td><kbd>F</kbd></td><td>tryb skupienia</td><td><kbd>Esc</kbd> wychodzi</td></tr>
+    <tr><td><kbd>T</kbd></td><td>jasny / ciemny</td><td>wybór zapamiętany</td></tr>
+    <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>początek / koniec</td><td></td></tr>
+    <tr><td><kbd>?</kbd></td><td>ściąga skrótów</td><td></td></tr>
+  </table>
+
+  <h2>Pułapki</h2>
+  <div class="uwaga"><b>Nie widzę „Otwórz w Czytniku MD” w menu.</b> W Windows 11 krótkie menu pokazuje tylko kilka pozycji. Kliknij <i>Pokaż więcej opcji</i> albo przytrzymaj <kbd>Shift</kbd> przy prawym kliknięciu.</div>
+  <div class="uwaga"><b>„Nie znaleziono Pythona”.</b> Wpisanie <code>python</code> w systemie bez Pythona otwiera Sklep Microsoft — to tylko atrapa. Zainstaluj Pythona z python.org i uruchom <code>Zainstaluj.cmd</code> jeszcze raz.</div>
+  <div class="uwaga"><b>Przeniosłem folder programu.</b> Skrót i menu wskazują starą ścieżkę. Uruchom <code>Zainstaluj.cmd</code> w nowym miejscu.</div>
+  <div class="uwaga"><b>Notatki na Dysku Google.</b> Czytnik działa z folderami Dysku Google i OneDrive, ale pierwsze wczytanie listy plików może trwać kilka sekund. Plik dopowiedzeń synchronizuje się razem z notatkami, więc zobaczysz je też na drugim komputerze z czytnikiem.</div>
+  <div class="uwaga"><b>Port 8797 jest zajęty.</b> Ustaw zmienną środowiskową <code>CZYTNIK_PORT</code> na inny numer, np. 8798.</div>
+
+  <h2>Pytania i odpowiedzi</h2>
+  <details><summary>Czy czytnik wysyła coś do internetu?</summary><p>Nie. Serwer działa tylko na Twoim komputerze (127.0.0.1), a biblioteka do Markdowna jest w repozytorium. Linki do stron internetowych otwierają się w nowym oknie dopiero po kliknięciu.</p></details>
+  <details><summary>Czy może zepsuć mój plik .md?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik dopowiedzeń <code>*.dopowiedzenia.json</code>.</p></details>
+  <details><summary>Jak zmienić folder z notatkami?</summary><p>Usuń plik <code>ustawienia.json</code> z folderu programu i uruchom skrót. Czytnik zapyta o folder od nowa.</p></details>
+  <details><summary>Jak usunąć czytnik?</summary><p>Uruchom <code>Usun z menu.cmd</code>, skasuj skrót z pulpitu i folder programu.</p></details>
+  <details><summary>Dlaczego podział linii z pliku znika?</summary><p>Tak jak w Markdownie: pojedynczy Enter nie zaczyna nowej linii. Jeśli piszesz scenariusz zdanie pod zdaniem, włącz w ustawieniach tekstu (<b>Aa</b>) opcję <i>Zachowaj podział linii z pliku</i>.</p></details>
+  <details><summary>Czy działa na Macu?</summary><p>Serwer w Pythonie tak (<code>python3 czytnik.py</code> z Chrome w systemie), ale skrót, menu i okno aplikacji są przygotowane pod Windows.</p></details>
+
+  <footer>Czytnik MD BudujemyAI · Apache License 2.0 · Copyright 2026 Daniel Baranowski, BudujemyAI</footer>
+</main>
+</body>
+</html>

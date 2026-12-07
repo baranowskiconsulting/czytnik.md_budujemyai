@@ -1,0 +1,17 @@
+{
+ "dopowiedzenia": [
+  {
+   "id": "dprzyklad1",
+   "tekst": "Tu dodaj **własny przykład**: klient z branży remontowej czekał na ofertę 3 dni i wybrał konkurencję.",
+   "obrazy": [],
+   "po": {
+    "hash": "59382d6c",
+    "indeks": 4,
+    "skrot": "Cześć. / Dziś pokażę Ci, jak przygotować ofertę dla klienta w kwadrans zamiast w dwa dni. //"
+   },
+   "utworzono": "2026-12-07T18:00:00Z"
+  }
+ ],
+ "wersja": 1,
+ "plik": "Przykładowy scenariusz.md"
+}

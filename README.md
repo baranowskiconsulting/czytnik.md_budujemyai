@@ -1,0 +1,82 @@
+# Czytnik MD BudujemyAI
+
+Czytelny podgląd plików Markdown (np. z vaulta Obsidiana) w osobnym oknie: ciemne albo jasne tło, ładne nagłówki, ramki, tagi i tabele. Do tego **autoprzewijanie jak w prompterze** i **własne dopowiedzenia z obrazkami między akapitami**, które nie zmieniają oryginalnego pliku.
+
+Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tekst sam jedzie w dół w wybranym tempie, a w trakcie przygotowań dopisujesz sobie uwagi i wklejasz zrzuty ekranu.
+
+![Czytnik MD — scenariusz z ramką ostrzeżenia, dopowiedzeniem i paskiem przewijania](docs/zrzut.png)
+
+Instrukcja krok po kroku, pułapki i pytania: [`strona/index.html`](strona/index.html) (otwórz w przeglądarce).
+
+## Co potrafi
+
+- **Wygląd jak w Obsidianie**: blok właściwości z frontmattera (tagi jako pigułki), callouty `> [!warning]` (także zwijane), wikilinki `[[plik|tekst]]` i `[[plik#nagłówek]]`, obrazki `![[obraz.webp]]`, `==zakreślenie==`, `#tagi`, listy zadań, tabele, kod.
+- **Motyw ciemny** (domyślnie) i **jasny** — klawisz `T`.
+- **Spis treści** po lewej (kreski, rozwijane po najechaniu) i **drzewo plików** po prawej z wyszukiwarką.
+- **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
+- **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
+- **Odświeżanie na żywo**: gdy plik zmieni się na dysku (np. poprawi go Claude), czytnik odświeża widok i zostaje w tym samym miejscu.
+- **Pamięta** miejsce czytania w każdym pliku, rozmiar tekstu, szerokość kolumny i tempo.
+
+## Wymagania
+
+- **Windows 10 lub 11**.
+- **Python 3.10+** z [python.org](https://www.python.org/downloads/) (przy instalacji zaznacz „Add python.exe to PATH”). Bez dodatkowych bibliotek.
+- **Microsoft Edge** albo **Google Chrome** (czytnik otwiera się w ich oknie aplikacji, bez paska adresu).
+
+## Szybki start
+
+1. Pobierz repozytorium (zielony przycisk **Code → Download ZIP** i rozpakuj, albo `git clone`), np. do `C:\dev\czytnik-md`.
+2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Powstanie skrót **„Czytnik MD”** na pulpicie i pozycja **„Otwórz w Czytniku MD”** w menu prawego przycisku na plikach `.md` (w Windows 11: *Pokaż więcej opcji*).
+3. Uruchom skrót. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).
+
+Bez instalacji też zadziała: `pythonw czytnik.py` albo `pythonw czytnik.py "C:\ścieżka\do\pliku.md"`.
+
+Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i zainstaluj mi czytnik”*.
+
+## Klawisze
+
+| Klawisz | Działanie |
+|---|---|
+| `Spacja` | start / stop przewijania |
+| `↑` `↓` | szybciej / wolniej |
+| `+` `−` | większy / mniejszy tekst |
+| `N` | nowe dopowiedzenie w miejscu czytania |
+| `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
+| `F` | tryb skupienia (bez paneli) |
+| `T` | jasny / ciemny |
+| `Home` / `End` | początek / koniec |
+| `Ctrl+F` | szukaj w plikach |
+| `?` | ściąga skrótów |
+
+## Jak to działa
+
+`czytnik.py` uruchamia mały serwer (tylko biblioteka standardowa Pythona) na `127.0.0.1:8797` i otwiera okno Edge/Chrome w trybie aplikacji z osobnym profilem (`.profil`). Serwer wyłącza się sam ok. 5 minut po zamknięciu ostatniego okna.
+
+Bezpieczeństwo:
+- serwer słucha tylko na komputerze lokalnym i sprawdza nagłówek `Host` (ochrona przed podszyciem przez obce strony),
+- czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json`, i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
+- strona ma politykę CSP: skrypty wpisane w plikach Markdown się nie uruchamiają.
+
+Ustawienia lokalne (folder notatek) są w `ustawienia.json` obok `czytnik.py`. Usuń ten plik, żeby wybrać folder od nowa.
+
+## Budowa
+
+```
+czytnik.py               serwer + uruchamiacz okna
+web/                     interfejs (HTML, CSS, JS)
+web/vendor/              markdown-it 14.1.0 (MIT)
+narzedzia/windows.ps1    skrót na pulpicie i menu prawego przycisku
+narzedzia/ikona.py       rysuje ikona.ico (wymaga Pillow)
+Zainstaluj.cmd           skrót + menu
+Dodaj do menu.cmd        tylko menu prawego przycisku
+Usun z menu.cmd          usuwa pozycję z menu
+przyklad/                przykładowy scenariusz z dopowiedzeniem
+testy/                   testy serwera: python -m unittest discover -s testy
+strona/index.html        strona know-how
+```
+
+## Licencja
+
+Apache License 2.0 — zob. [`LICENSE`](LICENSE) i [`NOTICE`](NOTICE). Copyright 2026 Daniel Baranowski, BudujemyAI.
+Dołączona biblioteka markdown-it jest na licencji MIT (informacja w `NOTICE`).

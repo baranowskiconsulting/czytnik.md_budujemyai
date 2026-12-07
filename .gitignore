@@ -1,0 +1,5 @@
+ustawienia.json
+.profil/
+__pycache__/
+*.pyc
+*.tmp

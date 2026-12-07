@@ -1,0 +1,1115 @@
+/* Czytnik MD — logika interfejsu.
+   Renderowanie Markdown w stylu Obsidiana, spis treści, drzewo plików, autoprzewijanie,
+   dopowiedzenia z obrazkami zapisywane obok pliku (<nazwa>.dopowiedzenia.json).
+   Copyright 2026 Daniel Baranowski, BudujemyAI. Licencja Apache 2.0. */
+"use strict";
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = encodeURIComponent;
+  const LINIA_CZYTANIA = 0.33; // miejsce czytania: 1/3 wysokości okna
+
+  // ------------------------------------------------------------------ pamięć ustawień
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem("czytnik." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("czytnik." + k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } },
+  };
+
+  const S = {
+    sciezka: null, dane: null, mtime: null,
+    bloki: [], // {hash, tekst, el, szczelina}
+    dop: { dopowiedzenia: [], obrazy: {}, mtime: null },
+    pliki: [], vault: "",
+    edytor: null, czekaRender: false, slowa: 0,
+  };
+
+  // ------------------------------------------------------------------ pomocnicze
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const bezOgonkow = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase();
+  const OBRAZY = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+
+  function hash(s) { // FNV-1a 32 bit
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16).padStart(8, "0");
+  }
+
+  async function api(sciezka, opcje) {
+    const r = await fetch(sciezka, opcje);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.blad || "HTTP " + r.status); e.status = r.status; e.dane = j; throw e; }
+    return j;
+  }
+
+  let toastCzas = 0;
+  function toast(tekst, blad) {
+    const t = $("toast");
+    t.textContent = tekst;
+    t.classList.toggle("blad", !!blad);
+    t.classList.add("widoczny");
+    clearTimeout(toastCzas);
+    toastCzas = setTimeout(() => t.classList.remove("widoczny"), blad ? 4500 : 2200);
+  }
+
+  const folderBiezacy = () => (S.sciezka && S.sciezka.includes("/") ? S.sciezka.slice(0, S.sciezka.lastIndexOf("/") + 1) : "");
+  const urlZasobu = (nazwa) => "/api/zasob?nazwa=" + q(nazwa) + "&obok=" + q(S.sciezka || "");
+
+  // ------------------------------------------------------------------ Markdown + dodatki Obsidiana
+  const md = window.markdownit({ html: true, linkify: true, breaks: LS.get("linie", false) });
+  const mdDop = window.markdownit({ html: false, linkify: true, breaks: true });
+
+  function rozdzielCel(inner) {
+    const i = inner.indexOf("|");
+    return i < 0 ? [inner.trim(), ""] : [inner.slice(0, i).trim(), inner.slice(i + 1).trim()];
+  }
+
+  function regulaWikilinku(state, silent) {
+    const s = state.src, p = state.pos;
+    let start = p, osadzenie = false;
+    if (s.charCodeAt(p) === 0x21) { if (s.slice(p + 1, p + 3) !== "[[") return false; osadzenie = true; start = p + 1; }
+    else if (s.slice(p, p + 2) !== "[[") return false;
+    const koniec = s.indexOf("]]", start + 2);
+    if (koniec < 0 || koniec > state.posMax) return false;
+    const inner = s.slice(start + 2, koniec);
+    if (!inner || inner.includes("\n") || inner.includes("[[")) return false;
+    if (!silent) { const t = state.push("wikilink", "", 0); t.meta = { osadzenie, inner }; }
+    state.pos = koniec + 2;
+    return true;
+  }
+
+  function regulaZakreslenia(state, silent) {
+    const s = state.src, p = state.pos;
+    if (s.charCodeAt(p) !== 0x3d || s.charCodeAt(p + 1) !== 0x3d) return false;
+    const koniec = s.indexOf("==", p + 2);
+    if (koniec < 0 || koniec === p + 2 || koniec > state.posMax) return false;
+    if (/^\s|\s$/.test(s.slice(p + 2, koniec))) return false;
+    if (!silent) {
+      state.push("mark_open", "mark", 1);
+      const max = state.posMax;
+      state.pos = p + 2; state.posMax = koniec;
+      state.md.inline.tokenize(state);
+      state.posMax = max;
+      state.push("mark_close", "mark", -1);
+    }
+    state.pos = koniec + 2;
+    return true;
+  }
+
+  function regulaTagu(state, silent) {
+    const s = state.src, p = state.pos;
+    if (s.charCodeAt(p) !== 0x23) return false;
+    if (p > 0 && !/[\s(]/.test(s[p - 1])) return false;
+    const m = /^#([\p{L}\p{N}_/-]+)/u.exec(s.slice(p, state.posMax));
+    if (!m || !/[^\d]/.test(m[1])) return false;
+    if (!silent) { const t = state.push("tag", "", 0); t.content = m[1]; }
+    state.pos = p + m[0].length;
+    return true;
+  }
+
+  function dodatkiObsidiana(state) {
+    const t = state.tokens;
+    const stos = [];
+    for (let i = 0; i < t.length; i++) {
+      const tok = t[i];
+      if (tok.type === "blockquote_open") {
+        let callout = null;
+        const p = t[i + 1], inl = t[i + 2];
+        if (p && p.type === "paragraph_open" && inl && inl.type === "inline") {
+          const m = /^\[!([\w-]+)\]([+-]?)[ \t]*/.exec(inl.content);
+          if (m) {
+            const ch = inl.children;
+            let k = ch.findIndex((c) => c.type === "softbreak" || c.type === "hardbreak");
+            if (k < 0) k = ch.length;
+            const tytul = ch.slice(0, k);
+            if (tytul[0] && tytul[0].type === "text") tytul[0].content = tytul[0].content.replace(/^\[![\w-]+\][+-]?[ \t]*/, "");
+            if (tytul.length && tytul[0].type === "text" && !tytul[0].content && tytul.length === 1) tytul.length = 0;
+            callout = { typ: m[1].toLowerCase(), zwin: m[2], tytul };
+            inl.children = ch.slice(k + 1);
+            if (!inl.children.length) { p.hidden = true; t[i + 3].hidden = true; }
+          }
+        }
+        tok.meta = { callout };
+        stos.push(callout);
+      } else if (tok.type === "blockquote_close") {
+        tok.meta = { callout: stos.pop() };
+      } else if (tok.type === "inline" && i >= 2 && t[i - 1].type === "paragraph_open" && t[i - 2].type === "list_item_open") {
+        const c0 = tok.children[0];
+        const m = c0 && c0.type === "text" && /^\[([ xX])\](?:[ \t]|$)/.exec(c0.content);
+        if (m) {
+          c0.content = c0.content.slice(m[0].length);
+          const cb = new state.Token("html_inline", "", 0);
+          cb.content = '<input type="checkbox" disabled' + (m[1] !== " " ? " checked" : "") + ">";
+          tok.children.unshift(cb);
+          t[i - 2].attrJoin("class", "zadanie");
+        }
+      }
+    }
+  }
+
+  const IKONY_CALLOUT = {
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.2 1 2.1h5c0-.9.4-1.7 1-2.1A6 6 0 0 0 12 3z"/>',
+    warning: '<path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+    danger: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+    success: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    question: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+    quote: '<path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6"/>',
+    example: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+    note: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+    todo: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  };
+  const GRUPY_CALLOUT = {
+    hint: "tip", important: "tip", abstract: "tip", summary: "tip", tldr: "tip",
+    check: "success", done: "success", help: "question", faq: "question",
+    caution: "warning", attention: "warning", failure: "danger", fail: "danger", missing: "danger", error: "danger", bug: "danger",
+    cite: "quote",
+  };
+  const ikonaCallout = (typ) => '<svg viewBox="0 0 24 24">' + (IKONY_CALLOUT[typ] || IKONY_CALLOUT[GRUPY_CALLOUT[typ]] || IKONY_CALLOUT.note) + "</svg>";
+
+  md.inline.ruler.before("link", "wikilink", regulaWikilinku);
+  md.inline.ruler.before("emphasis", "zakreslenie", regulaZakreslenia);
+  md.inline.ruler.after("text", "tag", regulaTagu);
+  md.core.ruler.push("obsidian", dodatkiObsidiana);
+
+  md.renderer.rules.wikilink = (tokens, idx) => {
+    const { osadzenie, inner } = tokens[idx].meta;
+    const [cel, alias] = rozdzielCel(inner);
+    if (osadzenie && OBRAZY.test(cel.split("#")[0])) {
+      const m = /^(\d+)(?:x(\d+))?$/.exec(alias);
+      const wym = m ? ' width="' + m[1] + '"' + (m[2] ? ' height="' + m[2] + '"' : "") : "";
+      return '<img src="' + esc(urlZasobu(cel)) + '" alt="' + esc(m ? cel : alias || cel) + '"' + wym + ' loading="lazy">';
+    }
+    const [plik, nagl] = cel.split("#");
+    const etykieta = alias || (nagl ? (plik ? plik + " › " : "") + nagl.replace(/^\^/, "") : plik);
+    return '<a class="wikilink' + (osadzenie ? " osadzenie" : "") + '" data-cel="' + esc(cel) + '">' + (osadzenie ? "↪ " : "") + esc(etykieta) + "</a>";
+  };
+  md.renderer.rules.tag = (tokens, idx) => '<span class="tag">#' + esc(tokens[idx].content) + "</span>";
+  md.renderer.rules.blockquote_open = (t, i, o, env, self) => {
+    const c = t[i].meta && t[i].meta.callout;
+    if (!c) return self.renderToken(t, i, o);
+    const tytul = c.tytul.length ? self.renderInline(c.tytul, o, env) : esc(c.typ.charAt(0).toUpperCase() + c.typ.slice(1));
+    const klasy = "callout" + (c.zwin ? " zwijany" : "") + (c.zwin === "-" ? " zwiniety" : "");
+    return '<div class="' + klasy + '" data-typ="' + esc(c.typ) + '"><div class="callout-tytul">' + ikonaCallout(c.typ) + "<span>" + tytul + '</span></div><div class="callout-tresc">';
+  };
+  md.renderer.rules.blockquote_close = (t, i, o, env, self) => (t[i].meta && t[i].meta.callout ? "</div></div>" : self.renderToken(t, i, o));
+  const domyslnyObraz = md.renderer.rules.image;
+  md.renderer.rules.image = (t, i, o, env, self) => {
+    const src = t[i].attrGet("src") || "";
+    if (src && !/^(https?:|data:|blob:)/i.test(src)) {
+      let nazwa = src;
+      try { nazwa = decodeURI(src); } catch (e) { /* zostaje jak jest */ }
+      t[i].attrSet("src", urlZasobu(nazwa));
+    }
+    t[i].attrSet("loading", "lazy");
+    return domyslnyObraz(t, i, o, env, self);
+  };
+
+  // ------------------------------------------------------------------ frontmatter
+  const odcytuj = (v) => { v = String(v).trim(); return /^(["']).*\1$/.test(v) ? v.slice(1, -1) : v; };
+
+  function rozdzielFrontmatter(tekst) {
+    const m = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(tekst);
+    if (!m) return { fm: null, cialo: tekst };
+    return { fm: parsujYaml(m[1]), cialo: tekst.slice(m[0].length) };
+  }
+
+  function parsujYaml(s) {
+    const wynik = [];
+    let biez = null;
+    for (const linia of s.split(/\r?\n/)) {
+      if (!linia.trim() || /^\s*#/.test(linia)) continue;
+      const li = /^\s*-\s+(.*)$/.exec(linia) || /^\s*-$/.exec(linia);
+      if (li && biez) {
+        if (!Array.isArray(biez.v)) biez.v = biez.v ? [biez.v] : [];
+        if (li[1] !== undefined) biez.v.push(odcytuj(li[1]));
+        continue;
+      }
+      const kv = /^([^:\s][^:]*):\s*(.*)$/.exec(linia);
+      if (kv && !/^\s/.test(linia)) {
+        let v = kv[2].trim();
+        if (/^\[.*\]$/.test(v)) v = v.slice(1, -1).split(",").map(odcytuj).filter(Boolean);
+        else v = odcytuj(v);
+        biez = { k: kv[1].trim(), v };
+        wynik.push(biez);
+      } else if (biez && typeof biez.v === "string") {
+        biez.v = (biez.v + " " + linia.trim()).trim();
+      }
+    }
+    return wynik;
+  }
+
+  function htmlWlasciwosci(fm) {
+    if (!fm || !fm.length) return "";
+    const wiersze = fm.map(({ k, v }) => {
+      const klucz = esc(k.charAt(0).toUpperCase() + k.slice(1));
+      let wartosc;
+      if (Array.isArray(v) || /^(tags|tagi|aliases|cssclasses)$/i.test(k)) {
+        const lista = Array.isArray(v) ? v : String(v).split(/[,\s]+/).filter(Boolean);
+        wartosc = '<div class="pigulki">' + lista.map((x) => '<span class="pigulka">' + esc(String(x).replace(/^#/, "")) + "</span>").join("") + "</div>";
+      } else {
+        wartosc = md.renderInline(String(v));
+      }
+      return '<div class="klucz">' + klucz + '</div><div class="wartosc">' + wartosc + "</div>";
+    });
+    return '<div class="wlasciwosci">' + wiersze.join("") + "</div>";
+  }
+
+  // ------------------------------------------------------------------ renderowanie dokumentu
+  function renderuj() {
+    if (!S.dane) return;
+    if (S.edytor) { S.czekaRender = true; return; }
+    const pozycja = zapamietajPozycje();
+    const { fm, cialo } = rozdzielFrontmatter(S.dane.tekst);
+    const zrodlo = cialo.replace(/%%[\s\S]*?%%/g, "");
+    const env = {};
+    const tokeny = md.parse(zrodlo, env);
+    const linie = zrodlo.split("\n");
+    const czesci = [];
+    let i = 0;
+    while (i < tokeny.length) {
+      const start = i;
+      let poziom = 0;
+      do { poziom += tokeny[i].nesting; i++; } while (i < tokeny.length && poziom > 0);
+      const pierwszy = tokeny[start];
+      const zr = pierwszy.map ? linie.slice(pierwszy.map[0], pierwszy.map[1]).join("\n") : "";
+      czesci.push({ html: md.renderer.render(tokeny.slice(start, i), md.options, env), zrodlo: zr, typ: pierwszy.type, tag: pierwszy.tag });
+    }
+    let html = htmlWlasciwosci(fm) + htmlSzczeliny(-1);
+    czesci.forEach((c, k) => {
+      const klasa = c.typ === "heading_open" ? " nagl-" + c.tag.slice(1) : "";
+      html += '<div class="blok' + klasa + '" data-b="' + k + '">' + c.html + "</div>" + htmlSzczeliny(k);
+    });
+    const tresc = $("tresc");
+    tresc.innerHTML = html || '<p class="pusto">Plik jest pusty.</p>';
+    S.bloki = czesci.map((c, k) => {
+      const el = tresc.querySelector('.blok[data-b="' + k + '"]');
+      return { hash: hash(norm(c.zrodlo)), tekst: norm(el.textContent), el, szczelina: el.nextElementSibling };
+    });
+    S.szczelinaStart = tresc.querySelector('.szczelina[data-k="-1"]');
+    poprawLinki();
+    zbudujSpis();
+    wstawDopowiedzenia();
+    S.slowa = S.bloki.reduce((n, b) => n + (b.tekst ? b.tekst.split(" ").length : 0), 0);
+    przywrocPozycje(pozycja);
+    aktualizujInfo();
+  }
+
+  const htmlSzczeliny = (k) => '<div class="szczelina" data-k="' + k + '"><div class="strefa" title="Dodaj dopowiedzenie"><button class="plus" tabindex="-1">+</button></div></div>';
+
+  function poprawLinki() {
+    const tresc = $("tresc");
+    for (const a of tresc.querySelectorAll("a[href]")) {
+      const href = a.getAttribute("href");
+      if (/^(https?:|mailto:)/i.test(href)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      else if (!href.startsWith("#")) {
+        let cel = href;
+        try { cel = decodeURI(href); } catch (e) { /* bez zmian */ }
+        a.dataset.wzgledny = cel;
+      }
+    }
+    oznaczBrakujaceLinki();
+    const uzyte = new Set();
+    for (const h of tresc.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+      let id = "h-" + bezOgonkow(h.textContent).replace(/[^\w]+/g, "-").replace(/^-|-$/g, "");
+      while (uzyte.has(id)) id += "-";
+      uzyte.add(id);
+      h.id = id;
+    }
+  }
+
+  function oznaczBrakujaceLinki() {
+    if (!S.pliki.length) return;
+    for (const a of $("tresc").querySelectorAll("a.wikilink")) {
+      const [plik] = a.dataset.cel.split("#");
+      a.classList.toggle("brak", !!plik && !znajdzNotatke(plik));
+    }
+  }
+
+  function znajdzNotatke(cel) {
+    const c = cel.replace(/\\/g, "/").replace(/\.md$/i, "").toLowerCase();
+    const bez = (p) => p.toLowerCase().replace(/\.md$/, "");
+    const dokladne = S.pliki.find((p) => bez(p) === c);
+    if (dokladne) return dokladne;
+    const pasujace = S.pliki.filter((p) => bez(p).endsWith("/" + c));
+    if (!pasujace.length) return null;
+    return pasujace.find((p) => p.startsWith(folderBiezacy())) || pasujace[0];
+  }
+
+  function znajdzNaglowek(tekst) {
+    const szukany = bezOgonkow(norm(tekst));
+    return [...$("tresc").querySelectorAll("h1,h2,h3,h4,h5,h6")].find((h) => bezOgonkow(norm(h.textContent)) === szukany);
+  }
+
+  // ------------------------------------------------------------------ pozycja czytania
+  function zapamietajPozycje() {
+    const p = $("przewijak");
+    if (!S.bloki.length) return null;
+    const gora = p.getBoundingClientRect().top;
+    for (let k = 0; k < S.bloki.length; k++) {
+      const r = S.bloki[k].el.getBoundingClientRect();
+      if (r.bottom > gora) return { k, off: gora - r.top, hash: S.bloki[k].hash };
+    }
+    return { k: S.bloki.length - 1, off: 0 };
+  }
+
+  function przywrocPozycje(poz) {
+    const p = $("przewijak");
+    if (!poz || !S.bloki.length) return;
+    let k = Math.min(poz.k, S.bloki.length - 1);
+    if (poz.hash && S.bloki[k].hash !== poz.hash) {
+      const inny = S.bloki.findIndex((b) => b.hash === poz.hash);
+      if (inny >= 0) k = inny;
+    }
+    const el = S.bloki[k].el;
+    p.scrollTop = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop + (poz.off || 0);
+    P.pozycja = p.scrollTop;
+  }
+
+  let zapisPozycji = 0;
+  function zapiszPozycjeWkrotce() {
+    clearTimeout(zapisPozycji);
+    zapisPozycji = setTimeout(() => {
+      if (!S.sciezka) return;
+      const poz = LS.get("pozycje", {});
+      poz[S.sciezka] = zapamietajPozycje();
+      const klucze = Object.keys(poz);
+      if (klucze.length > 200) delete poz[klucze[0]];
+      LS.set("pozycje", poz);
+    }, 400);
+  }
+
+  // blok, w którym jest linia czytania (do „N” i Ctrl+V)
+  function blokCzytania() {
+    const p = $("przewijak").getBoundingClientRect();
+    const y = p.top + p.height * LINIA_CZYTANIA;
+    let wynik = -1;
+    for (let k = 0; k < S.bloki.length; k++) {
+      const r = S.bloki[k].el.getBoundingClientRect();
+      if (r.top <= y) wynik = k; else break;
+    }
+    return wynik;
+  }
+
+  // ------------------------------------------------------------------ spis treści
+  function zbudujSpis() {
+    const lista = $("spis-lista");
+    lista.innerHTML = "";
+    S.naglowki = [];
+    for (const h of $("tresc").querySelectorAll(".blok > h1, .blok > h2, .blok > h3, .blok > h4")) {
+      const poz = document.createElement("div");
+      poz.className = "spis-poz";
+      poz.dataset.poziom = h.tagName.slice(1);
+      poz.title = h.textContent;
+      poz.innerHTML = '<span class="kreska"></span><span class="napis"></span>';
+      poz.querySelector(".napis").textContent = h.textContent;
+      poz.addEventListener("click", () => przewinDo(h));
+      lista.appendChild(poz);
+      S.naglowki.push({ h, poz });
+    }
+    zaznaczBiezacyNaglowek();
+  }
+
+  function przewinDo(el) {
+    const p = $("przewijak");
+    p.scrollTop = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 24;
+    P.pozycja = p.scrollTop;
+  }
+
+  function zaznaczBiezacyNaglowek() {
+    if (!S.naglowki || !S.naglowki.length) return;
+    const gora = $("przewijak").getBoundingClientRect().top + 90;
+    let biez = null;
+    for (const n of S.naglowki) { if (n.h.getBoundingClientRect().top <= gora) biez = n; else break; }
+    for (const n of S.naglowki) n.poz.classList.toggle("biezacy", n === biez);
+  }
+
+  // ------------------------------------------------------------------ drzewo plików
+  function zbudujDrzewo() {
+    const korzen = { foldery: new Map(), pliki: [] };
+    for (const p of S.pliki) {
+      const czesci = p.split("/");
+      let w = korzen;
+      for (let i = 0; i < czesci.length - 1; i++) {
+        if (!w.foldery.has(czesci[i])) w.foldery.set(czesci[i], { foldery: new Map(), pliki: [], sciezka: czesci.slice(0, i + 1).join("/") });
+        w = w.foldery.get(czesci[i]);
+      }
+      w.pliki.push(p);
+    }
+    S.drzewo = korzen;
+  }
+
+  const IK_STRZALKA = '<svg class="strzalka" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  const IK_PLIK = '<svg class="plik-ik" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+  const otwarteFoldery = new Set(LS.get("otwarte", []));
+
+  function rysujDrzewo() {
+    const lista = $("drzewo-lista");
+    const filtr = bezOgonkow($("filtr").value.trim());
+    lista.innerHTML = "";
+    if (filtr) {
+      const slowa = filtr.split(/\s+/);
+      const trafienia = S.pliki.filter((p) => { const x = bezOgonkow(p); return slowa.every((s) => x.includes(s)); }).slice(0, 300);
+      for (const p of trafienia) lista.appendChild(wezelPliku(p, true));
+      if (!trafienia.length) lista.innerHTML = '<div class="wezel" style="cursor:default;color:var(--tekst-slaby)">Brak plików</div>';
+      return;
+    }
+    if (S.sciezka) {
+      const cz = S.sciezka.split("/");
+      for (let i = 1; i < cz.length; i++) otwarteFoldery.add(cz.slice(0, i).join("/"));
+    }
+    rysujPoziom(S.drzewo, lista);
+  }
+
+  function rysujPoziom(w, cel) {
+    const foldery = [...w.foldery.entries()].sort((a, b) => a[0].localeCompare(b[0], "pl"));
+    for (const [nazwa, f] of foldery) {
+      const el = document.createElement("div");
+      el.className = "wezel folder" + (otwarteFoldery.has(f.sciezka) ? " otwarty" : "");
+      el.innerHTML = IK_STRZALKA + '<span class="nazwa"></span>';
+      el.querySelector(".nazwa").textContent = nazwa;
+      el.title = nazwa;
+      const dzieci = document.createElement("div");
+      dzieci.className = "dzieci";
+      el.addEventListener("click", () => {
+        if (otwarteFoldery.has(f.sciezka)) otwarteFoldery.delete(f.sciezka); else otwarteFoldery.add(f.sciezka);
+        LS.set("otwarte", [...otwarteFoldery]);
+        el.classList.toggle("otwarty");
+        if (el.classList.contains("otwarty")) { dzieci.innerHTML = ""; rysujPoziom(f, dzieci); dzieci.hidden = false; }
+        else dzieci.hidden = true;
+      });
+      cel.appendChild(el);
+      cel.appendChild(dzieci);
+      if (otwarteFoldery.has(f.sciezka)) rysujPoziom(f, dzieci); else dzieci.hidden = true;
+    }
+    for (const p of [...w.pliki].sort((a, b) => a.localeCompare(b, "pl"))) cel.appendChild(wezelPliku(p, false));
+  }
+
+  function wezelPliku(p, zFolderem) {
+    const el = document.createElement("div");
+    const nazwa = p.split("/").pop().replace(/\.md$/i, "");
+    el.className = "wezel plik" + (p === S.sciezka ? " aktywny" : "");
+    el.dataset.sciezka = p;
+    el.title = p;
+    el.innerHTML = IK_PLIK + '<span class="nazwa"></span>' + (zFolderem ? '<span class="folder-w"></span>' : "");
+    el.querySelector(".nazwa").textContent = nazwa;
+    if (zFolderem) el.querySelector(".folder-w").textContent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+    el.addEventListener("click", () => idzDo(p));
+    return el;
+  }
+
+  function zaznaczWDrzewie() {
+    for (const el of $("drzewo-lista").querySelectorAll(".wezel.plik")) el.classList.toggle("aktywny", el.dataset.sciezka === S.sciezka);
+    const akt = $("drzewo-lista").querySelector(".wezel.aktywny");
+    if (akt) akt.scrollIntoView({ block: "nearest" });
+  }
+
+  async function wczytajDrzewo(odswiez) {
+    try {
+      const d = await api("/api/drzewo" + (odswiez ? "?odswiez=1" : ""));
+      S.pliki = d.pliki;
+      S.vault = d.vault;
+      zbudujDrzewo();
+      rysujDrzewo();
+      zaznaczWDrzewie();
+      oznaczBrakujaceLinki();
+    } catch (e) {
+      $("drzewo-lista").innerHTML = '<div class="wezel">Nie udało się wczytać plików</div>';
+    }
+  }
+
+  // ------------------------------------------------------------------ otwieranie plików
+  function idzDo(sciezka, naglowek) {
+    let h = "p=" + q(sciezka).replace(/%2F/g, "/");
+    if (naglowek) h += "&h=" + q(naglowek);
+    if (location.hash.slice(1) === h) otworzZHasha(); else location.hash = h;
+  }
+
+  function otworzZHasha() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const plik = p.get("p");
+    if (plik) otworz(plik, p.get("h"));
+  }
+
+  async function otworz(sciezka, naglowek) {
+    if (S.edytor && !zamknijEdytor(false)) return;
+    const tenSam = S.dane && sciezka === S.sciezka;
+    if (S.sciezka && !tenSam) { clearTimeout(zapisPozycji); zapiszPozycjeTeraz(); }
+    stop();
+    let dane;
+    try {
+      dane = await api("/api/plik?sciezka=" + q(sciezka));
+    } catch (e) {
+      toast(e.status === 404 ? "Nie ma takiego pliku: " + sciezka : "Nie udało się otworzyć: " + e.message, true);
+      return;
+    }
+    S.sciezka = dane.sciezka;
+    S.dane = dane;
+    S.mtime = dane.mtime;
+    try { S.dop = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka))); }
+    catch (e) { S.dop = normalizujDop({}); toast("Nie udało się wczytać dopowiedzeń: " + e.message, true); }
+    LS.set("ostatni", S.sciezka);
+    $("tytul-karty").textContent = dane.nazwa;
+    $("karta").title = dane.sciezka;
+    document.title = dane.nazwa + " — Czytnik MD";
+    $("okruszki").innerHTML = dane.czesci.map((c, i) => (i === dane.czesci.length - 1 ? "<b>" + esc(c) + "</b>" : esc(c))).join('<span class="sep">\\</span>');
+    S.bloki = [];
+    $("przewijak").scrollTop = 0;
+    renderuj();
+    const zapisana = tenSam ? null : LS.get("pozycje", {})[S.sciezka];
+    if (naglowek) {
+      const h = znajdzNaglowek(naglowek.replace(/^\^/, ""));
+      if (h) przewinDo(h);
+    } else if (zapisana) {
+      przywrocPozycje(zapisana);
+    }
+    zaznaczWDrzewie();
+    if (S.drzewo && !$("filtr").value) rysujDrzewo(), zaznaczWDrzewie();
+  }
+
+  function zapiszPozycjeTeraz() {
+    if (!S.sciezka) return;
+    const poz = LS.get("pozycje", {});
+    poz[S.sciezka] = zapamietajPozycje();
+    LS.set("pozycje", poz);
+  }
+
+  function normalizujDop(d) {
+    return { dopowiedzenia: Array.isArray(d.dopowiedzenia) ? d.dopowiedzenia : [], obrazy: d.obrazy || {}, mtime: d.mtime === undefined ? null : d.mtime };
+  }
+
+  // obserwowanie zmian na dysku (np. Claude poprawił scenariusz)
+  async function sprawdzZmiany() {
+    if (!S.sciezka) { api("/api/ping").catch(() => {}); return; }
+    let st;
+    try { st = await api("/api/stan?sciezka=" + q(S.sciezka)); } catch (e) { return; }
+    if (st.mtime && st.mtime !== S.mtime) {
+      try {
+        const dane = await api("/api/plik?sciezka=" + q(S.sciezka));
+        S.dane = dane;
+        S.mtime = dane.mtime;
+        renderuj();
+        toast("Plik zmienił się na dysku — odświeżono");
+      } catch (e) { /* spróbujemy za chwilę */ }
+    }
+    if (st.mtimeDopowiedzen !== S.dop.mtime && !S.edytor) {
+      try { S.dop = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka))); wstawDopowiedzenia(); } catch (e) { /* później */ }
+    }
+  }
+
+  // ------------------------------------------------------------------ dopowiedzenia
+  const IK_DOP = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
+
+  function kotwica(k) {
+    if (k < 0) return { hash: "start", indeks: -1, skrot: "" };
+    const b = S.bloki[k];
+    return { hash: b.hash, indeks: k, skrot: b.tekst.slice(0, 120) };
+  }
+
+  function przypnij(d) {
+    const po = d.po || {};
+    if (po.hash === "start") return -1;
+    let najlepszy = null, odl = Infinity;
+    const ocen = (k) => { const x = Math.abs(k - (po.indeks || 0)); if (x < odl) { odl = x; najlepszy = k; } };
+    S.bloki.forEach((b, k) => { if (b.hash === po.hash) ocen(k); });
+    if (najlepszy !== null) return najlepszy;
+    const pref = norm(po.skrot).slice(0, 50);
+    if (pref.length >= 12) S.bloki.forEach((b, k) => { if (b.tekst.startsWith(pref)) ocen(k); });
+    return najlepszy;
+  }
+
+  function elementDopowiedzenia(d, nieprzypiete) {
+    const el = document.createElement("div");
+    el.className = "dopowiedzenie";
+    el.dataset.id = d.id;
+    el.innerHTML = '<div class="dop-naglowek">' + IK_DOP + '<span>Dopowiedzenie</span><span class="dop-akcje">' +
+      '<button data-akcja="edytuj">Edytuj</button><button data-akcja="usun">Usuń</button></span></div>' +
+      '<div class="dop-tresc"></div><div class="dop-obrazy"></div>';
+    el.querySelector(".dop-tresc").innerHTML = d.tekst ? mdDop.render(d.tekst) : "";
+    for (const a of el.querySelectorAll(".dop-tresc a[href]")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    const obrazy = el.querySelector(".dop-obrazy");
+    for (const id of d.obrazy || []) {
+      const src = S.dop.obrazy[id];
+      if (!src) continue;
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "obrazek z dopowiedzenia";
+      obrazy.appendChild(img);
+    }
+    if (!obrazy.children.length) obrazy.remove();
+    if (nieprzypiete && d.po && d.po.skrot) {
+      const c = document.createElement("div");
+      c.className = "cytat-po";
+      c.textContent = "Było po: „" + d.po.skrot.slice(0, 90) + (d.po.skrot.length > 90 ? "…" : "") + "”";
+      el.appendChild(c);
+    }
+    return el;
+  }
+
+  function wstawDopowiedzenia() {
+    const tresc = $("tresc");
+    for (const el of tresc.querySelectorAll(".dopowiedzenie, .nieprzypiete")) el.remove();
+    if (!S.bloki.length && !S.szczelinaStart) return;
+    const nieprzypiete = [];
+    const posortowane = [...S.dop.dopowiedzenia].sort((a, b) => String(a.utworzono || "").localeCompare(String(b.utworzono || "")));
+    for (const d of posortowane) {
+      const k = przypnij(d);
+      if (k === null) { nieprzypiete.push(d); continue; }
+      const szczelina = k < 0 ? S.szczelinaStart : S.bloki[k].szczelina;
+      szczelina.before(elementDopowiedzenia(d, false));
+    }
+    if (nieprzypiete.length) {
+      const sekcja = document.createElement("div");
+      sekcja.className = "nieprzypiete";
+      sekcja.innerHTML = "<h4>Nieprzypięte dopowiedzenia</h4><p class=\"wyjasnienie\">Akapit, po którym je dodano, zmienił się albo zniknął. Skopiuj treść w nowe miejsce albo usuń.</p>";
+      for (const d of nieprzypiete) sekcja.appendChild(elementDopowiedzenia(d, true));
+      tresc.appendChild(sekcja);
+    }
+  }
+
+  async function zmienDopowiedzenia(zmiana) {
+    const swieze = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka)));
+    zmiana(swieze);
+    const odp = await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(swieze),
+    });
+    swieze.mtime = odp.mtime;
+    S.dop = swieze;
+  }
+
+  const noweId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function czytajJakoDataUrl(plik) {
+    return new Promise((ok, zle) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = zle; r.readAsDataURL(plik); });
+  }
+
+  async function przygotujObraz(plik) {
+    if (plik.type === "image/gif" || plik.type === "image/svg+xml") {
+      if (plik.size > 8 * 1024 * 1024) throw new Error("obrazek większy niż 8 MB");
+      return czytajJakoDataUrl(plik);
+    }
+    const bmp = await createImageBitmap(plik);
+    const skala = Math.min(1, 1600 / bmp.width);
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * skala);
+    c.height = Math.round(bmp.height * skala);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    return c.toDataURL("image/webp", 0.88);
+  }
+
+  function otworzEdytor({ k, d, pliki }) {
+    if (!S.sciezka) return;
+    if (S.edytor) {
+      if (!zamknijEdytor(false)) { S.edytor.ta.focus(); return; }
+    }
+    stop();
+    const ed = document.createElement("div");
+    ed.className = "dop-edytor";
+    ed.innerHTML = '<div class="dop-naglowek">' + IK_DOP + "<span>" + (d ? "Edycja dopowiedzenia" : "Nowe dopowiedzenie") + "</span></div>" +
+      '<textarea placeholder="Dopisz swoje dopowiedzenie… Obrazek wklejasz Ctrl+V albo przeciągasz tutaj."></textarea>' +
+      '<div class="miniatury"></div>' +
+      '<div class="dop-dol"><span class="podp">Ctrl+Enter — zapisz · Esc — anuluj</span>' +
+      '<button class="przycisk" data-akcja="obrazek">Dodaj obrazek</button>' +
+      '<button class="przycisk" data-akcja="anuluj">Anuluj</button>' +
+      '<button class="przycisk glowny" data-akcja="zapisz">Zapisz</button></div>';
+    const E = { el: ed, ta: ed.querySelector("textarea"), d, k, obrazy: [], start: "" };
+    S.edytor = E;
+    if (d) {
+      E.ta.value = d.tekst || "";
+      for (const id of d.obrazy || []) if (S.dop.obrazy[id]) E.obrazy.push({ id, data: S.dop.obrazy[id] });
+      const stary = $("tresc").querySelector('.dopowiedzenie[data-id="' + CSS.escape(d.id) + '"]');
+      if (stary) { stary.after(ed); stary.hidden = true; E.stary = stary; }
+      else $("tresc").appendChild(ed);
+    } else {
+      const szczelina = k < 0 ? S.szczelinaStart : S.bloki[k].szczelina;
+      szczelina.before(ed);
+    }
+    E.start = E.ta.value + "|" + E.obrazy.map((o) => o.id).join(",");
+    rysujMiniatury();
+    document.body.classList.add("edycja");
+
+    ed.addEventListener("paste", (e) => {
+      const obrazki = [...(e.clipboardData || {}).items || []].filter((it) => it.kind === "file" && it.type.startsWith("image/")).map((it) => it.getAsFile());
+      if (obrazki.length) { e.preventDefault(); dodajObrazy(obrazki); }
+    });
+    ed.addEventListener("dragover", (e) => { e.preventDefault(); ed.classList.add("upuszczanie"); });
+    ed.addEventListener("dragleave", () => ed.classList.remove("upuszczanie"));
+    ed.addEventListener("drop", (e) => {
+      e.preventDefault();
+      ed.classList.remove("upuszczanie");
+      const obrazki = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
+      if (obrazki.length) dodajObrazy(obrazki);
+    });
+    ed.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); zapiszEdytor(); }
+      else if (e.key === "Escape") { e.preventDefault(); zamknijEdytor(false); }
+    });
+    ed.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-akcja]");
+      if (!b) return;
+      if (b.dataset.akcja === "zapisz") zapiszEdytor();
+      else if (b.dataset.akcja === "anuluj") zamknijEdytor(false);
+      else if (b.dataset.akcja === "obrazek") $("plik-obrazka").click();
+    });
+    if (pliki && pliki.length) dodajObrazy(pliki);
+    E.ta.focus();
+    const r = ed.getBoundingClientRect(), p = $("przewijak").getBoundingClientRect();
+    if (r.bottom > p.bottom - 90 || r.top < p.top) $("przewijak").scrollTop += r.top - p.top - p.height * 0.3;
+  }
+
+  function rysujMiniatury() {
+    const E = S.edytor;
+    if (!E) return;
+    const m = E.el.querySelector(".miniatury");
+    m.innerHTML = "";
+    E.obrazy.forEach((o, i) => {
+      const w = document.createElement("div");
+      w.className = "miniatura";
+      w.innerHTML = '<img alt=""><button title="Usuń obrazek">✕</button>';
+      w.querySelector("img").src = o.data;
+      w.querySelector("button").addEventListener("click", () => { E.obrazy.splice(i, 1); rysujMiniatury(); E.ta.focus(); });
+      m.appendChild(w);
+    });
+  }
+
+  async function dodajObrazy(pliki) {
+    const E = S.edytor;
+    if (!E) return;
+    for (const f of pliki) {
+      try { E.obrazy.push({ id: noweId("o"), data: await przygotujObraz(f) }); }
+      catch (e) { toast("Nie udało się dodać obrazka: " + e.message, true); }
+    }
+    rysujMiniatury();
+    E.ta.focus();
+  }
+
+  function zamknijEdytor(bezPytania) {
+    const E = S.edytor;
+    if (!E) return true;
+    const zmieniony = E.ta.value + "|" + E.obrazy.map((o) => o.id).join(",") !== E.start;
+    if (!bezPytania && zmieniony && !confirm("Odrzucić niezapisane dopowiedzenie?")) return false;
+    E.el.remove();
+    if (E.stary) E.stary.hidden = false;
+    S.edytor = null;
+    document.body.classList.remove("edycja");
+    if (S.czekaRender) { S.czekaRender = false; renderuj(); }
+    return true;
+  }
+
+  async function zapiszEdytor() {
+    const E = S.edytor;
+    if (!E || E.zapisywanie) return;
+    const tekst = E.ta.value.replace(/\s+$/, "");
+    if (!tekst.trim() && !E.obrazy.length) {
+      if (E.d) { zamknijEdytor(true); return usunDopowiedzenie(E.d.id); }
+      return zamknijEdytor(true);
+    }
+    E.zapisywanie = true;
+    const teraz = new Date().toISOString();
+    try {
+      await zmienDopowiedzenia((stan) => {
+        const ids = E.obrazy.map((o) => o.id);
+        for (const o of E.obrazy) stan.obrazy[o.id] = o.data;
+        const istniejacy = E.d && stan.dopowiedzenia.find((x) => x.id === E.d.id);
+        if (istniejacy) {
+          for (const id of istniejacy.obrazy || []) if (!ids.includes(id)) delete stan.obrazy[id];
+          istniejacy.tekst = tekst;
+          istniejacy.obrazy = ids;
+          istniejacy.zmieniono = teraz;
+        } else {
+          stan.dopowiedzenia.push({ id: E.d ? E.d.id : noweId("d"), tekst, obrazy: ids, po: E.d ? E.d.po : kotwica(E.k), utworzono: E.d ? E.d.utworzono || teraz : teraz });
+        }
+      });
+    } catch (e) {
+      E.zapisywanie = false;
+      toast("Nie udało się zapisać: " + e.message, true);
+      return;
+    }
+    zamknijEdytor(true);
+    wstawDopowiedzenia();
+    toast("Zapisano dopowiedzenie");
+  }
+
+  async function usunDopowiedzenie(id) {
+    try {
+      await zmienDopowiedzenia((stan) => {
+        const d = stan.dopowiedzenia.find((x) => x.id === id);
+        if (!d) return;
+        for (const o of d.obrazy || []) delete stan.obrazy[o];
+        stan.dopowiedzenia = stan.dopowiedzenia.filter((x) => x.id !== id);
+      });
+      wstawDopowiedzenia();
+      toast("Usunięto dopowiedzenie");
+    } catch (e) { toast("Nie udało się usunąć: " + e.message, true); }
+  }
+
+  // ------------------------------------------------------------------ autoprzewijanie
+  const P = { gra: false, poziom: LS.get("poziom", 6), pozycja: 0, ustawione: -1, ostatni: 0 };
+  const pikseleNaSekunde = (poziom) => 3 * Math.pow(1.25, poziom - 1);
+
+  function klatka(t) {
+    if (!P.gra) return;
+    const el = $("przewijak");
+    const dt = Math.min(0.5, (t - P.ostatni) / 1000); // limit chroni przed skokiem po uśpieniu okna
+    P.ostatni = t;
+    if (Math.abs(el.scrollTop - P.ustawione) > 2) P.pozycja = el.scrollTop; // ktoś przewinął kółkiem
+    const max = el.scrollHeight - el.clientHeight;
+    P.pozycja += pikseleNaSekunde(P.poziom) * dt;
+    if (P.pozycja >= max) { el.scrollTop = max; stop(); toast("Koniec pliku"); return; }
+    el.scrollTop = P.pozycja;
+    P.ustawione = el.scrollTop;
+    requestAnimationFrame(klatka);
+  }
+
+  function start() {
+    if (P.gra || !S.dane || S.edytor) return;
+    const el = $("przewijak");
+    if (el.scrollTop >= el.scrollHeight - el.clientHeight - 2) { toast("To już koniec pliku — Home wraca na początek"); return; }
+    P.gra = true;
+    P.pozycja = el.scrollTop;
+    P.ustawione = el.scrollTop;
+    P.ostatni = performance.now();
+    document.body.classList.add("gra");
+    pokazLinieCzytania();
+    uspokojWkrotce();
+    requestAnimationFrame(klatka);
+  }
+
+  function stop() {
+    P.gra = false;
+    document.body.classList.remove("gra", "spokoj");
+    $("linia-czytania").hidden = true;
+  }
+
+  const przelaczGranie = () => (P.gra ? stop() : start());
+
+  function ustawPoziom(n) {
+    P.poziom = Math.max(1, Math.min(20, n));
+    LS.set("poziom", P.poziom);
+    $("suwak").value = P.poziom;
+    $("wartosc").textContent = P.poziom;
+    aktualizujInfo();
+  }
+
+  function aktualizujInfo() {
+    const el = $("przewijak");
+    const v = pikseleNaSekunde(P.poziom);
+    // wysokość samego tekstu (bez dolnego marginesu i właściwości), żeby tempo słów/min było rzetelne
+    const pierwszy = S.bloki[0], ostatni = S.bloki[S.bloki.length - 1];
+    const wysokosc = pierwszy ? Math.max(1, ostatni.el.offsetTop + ostatni.el.offsetHeight - pierwszy.el.offsetTop) : 1;
+    const tempo = S.slowa ? Math.round((v * S.slowa) / wysokosc * 60) : 0;
+    $("info-tempo").textContent = tempo ? "≈ " + tempo + " słów/min" : "";
+    const zostalo = Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop) / v;
+    const min = Math.floor(zostalo / 60), s = Math.floor(zostalo % 60);
+    $("info-czas").textContent = S.dane ? "do końca " + (min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + ":" + String(s).padStart(2, "0")) : "";
+    const max = el.scrollHeight - el.clientHeight;
+    $("postep").style.width = max > 0 ? (el.scrollTop / max) * 100 + "%" : "0";
+  }
+
+  let czasSpokoju = 0;
+  function uspokojWkrotce() {
+    document.body.classList.remove("spokoj");
+    clearTimeout(czasSpokoju);
+    if (P.gra) czasSpokoju = setTimeout(() => P.gra && document.body.classList.add("spokoj"), 2500);
+  }
+
+  function pokazLinieCzytania() {
+    const l = $("linia-czytania");
+    if (!P.gra || !LS.get("liniaCzytania", false)) { l.hidden = true; return; }
+    const r = $("przewijak").getBoundingClientRect();
+    l.style.top = r.height * LINIA_CZYTANIA + "px";
+    l.hidden = false;
+  }
+
+  // ------------------------------------------------------------------ ustawienia wyglądu
+  function ustawRozmiar(px) {
+    const poz = zapamietajPozycje();
+    const r = Math.max(13, Math.min(34, px));
+    LS.set("rozmiar", r);
+    document.documentElement.style.setProperty("--rozmiar", r + "px");
+    $("rozmiar").textContent = r;
+    przywrocPozycje(poz);
+    aktualizujInfo();
+  }
+
+  function ustawSzerokosc(w) {
+    const poz = zapamietajPozycje();
+    LS.set("szerokosc", w);
+    document.documentElement.style.setProperty("--kolumna", w + "px");
+    for (const b of $("szerokosci").children) b.classList.toggle("wybrany", Number(b.dataset.w) === w);
+    przywrocPozycje(poz);
+    aktualizujInfo();
+  }
+
+  function przelaczMotyw() {
+    const jasny = document.documentElement.dataset.motyw !== "jasny";
+    document.documentElement.dataset.motyw = jasny ? "jasny" : "ciemny";
+    try { localStorage.setItem("czytnik.motyw", jasny ? "jasny" : "ciemny"); } catch (e) { /* nic */ }
+  }
+
+  function przelaczPanel(klasa, przycisk) {
+    const ukryty = document.body.classList.toggle(klasa);
+    LS.set(klasa, ukryty);
+    $(przycisk).classList.toggle("wlaczony", !ukryty);
+  }
+
+  function przelaczOkienko(id) {
+    for (const o of document.querySelectorAll(".okienko")) if (o.id !== id) o.hidden = true;
+    $(id).hidden = !$(id).hidden;
+  }
+
+  // ------------------------------------------------------------------ zdarzenia
+  function podlacz() {
+    $("btn-graj").addEventListener("click", przelaczGranie);
+    $("btn-wolniej").addEventListener("click", () => ustawPoziom(P.poziom - 1));
+    $("btn-szybciej").addEventListener("click", () => ustawPoziom(P.poziom + 1));
+    $("suwak").addEventListener("input", (e) => ustawPoziom(Number(e.target.value)));
+    $("btn-motyw").addEventListener("click", przelaczMotyw);
+    $("btn-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
+    $("btn-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
+    $("btn-ustawienia").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-ustawienia"); });
+    $("btn-pomoc").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-pomoc"); });
+    $("btn-mniejszy").addEventListener("click", () => ustawRozmiar(LS.get("rozmiar", 17) - 1));
+    $("btn-wiekszy").addEventListener("click", () => ustawRozmiar(LS.get("rozmiar", 17) + 1));
+    for (const b of $("szerokosci").children) b.addEventListener("click", () => ustawSzerokosc(Number(b.dataset.w)));
+    $("chk-linie").addEventListener("change", (e) => { LS.set("linie", e.target.checked); md.set({ breaks: e.target.checked }); renderuj(); });
+    $("chk-linia").addEventListener("change", (e) => { LS.set("liniaCzytania", e.target.checked); pokazLinieCzytania(); });
+    $("btn-otworz").addEventListener("click", async () => {
+      try {
+        const odp = await api("/api/wybierz-plik", { method: "POST" });
+        if (odp.plik) idzDo(odp.plik);
+      } catch (e) { toast("Nie udało się otworzyć okna wyboru: " + e.message, true); }
+    });
+    $("filtr").addEventListener("input", rysujDrzewo);
+    $("filtr").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { const pierwszy = $("drzewo-lista").querySelector(".wezel.plik"); if (pierwszy) pierwszy.click(); }
+      if (e.key === "Escape") { e.target.value = ""; rysujDrzewo(); e.target.blur(); }
+    });
+    $("plik-obrazka").addEventListener("change", (e) => { dodajObrazy([...e.target.files]); e.target.value = ""; });
+    $("podglad").addEventListener("click", () => { $("podglad").hidden = true; });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".okienko")) for (const o of document.querySelectorAll(".okienko")) o.hidden = true;
+    });
+
+    const przewijak = $("przewijak");
+    let ramka = 0;
+    przewijak.addEventListener("scroll", () => {
+      if (ramka) return;
+      ramka = requestAnimationFrame(() => { ramka = 0; zaznaczBiezacyNaglowek(); aktualizujInfo(); zapiszPozycjeWkrotce(); });
+    }, { passive: true });
+
+    $("tresc").addEventListener("click", (e) => {
+      const plus = e.target.closest(".szczelina .strefa");
+      if (plus) { otworzEdytor({ k: Number(plus.parentElement.dataset.k) }); return; }
+      const akcja = e.target.closest(".dopowiedzenie button[data-akcja]");
+      if (akcja) {
+        const id = akcja.closest(".dopowiedzenie").dataset.id;
+        const d = S.dop.dopowiedzenia.find((x) => x.id === id);
+        if (!d) return;
+        if (akcja.dataset.akcja === "edytuj") otworzEdytor({ d });
+        else if (confirm("Usunąć to dopowiedzenie?")) usunDopowiedzenie(id);
+        return;
+      }
+      const tytul = e.target.closest(".callout.zwijany > .callout-tytul");
+      if (tytul) { tytul.parentElement.classList.toggle("zwiniety"); return; }
+      const img = e.target.closest(".tresc img");
+      if (img && !e.target.closest(".dop-edytor")) { $("podglad-img").src = img.src; $("podglad").hidden = false; return; }
+      const a = e.target.closest("a");
+      if (!a) return;
+      if (a.classList.contains("wikilink")) {
+        e.preventDefault();
+        const [plik, nagl] = a.dataset.cel.split("#");
+        if (!plik) { const h = znajdzNaglowek(nagl || ""); if (h) przewinDo(h); return; }
+        const cel = znajdzNotatke(plik);
+        if (cel) idzDo(cel, nagl); else toast("Nie ma takiego pliku: " + plik, true);
+      } else if (a.dataset.wzgledny) {
+        e.preventDefault();
+        const [plik, nagl] = a.dataset.wzgledny.split("#");
+        if (!/\.md$/i.test(plik)) { toast("Ten czytnik otwiera tylko pliki .md", true); return; }
+        const czesci = (folderBiezacy() + plik).split("/");
+        const wynik = [];
+        for (const c of czesci) { if (c === "..") wynik.pop(); else if (c && c !== ".") wynik.push(c); }
+        idzDo(wynik.join("/"), nagl);
+      } else if ((a.getAttribute("href") || "").startsWith("#")) {
+        e.preventDefault();
+        const h = document.getElementById(a.getAttribute("href").slice(1)) || znajdzNaglowek(decodeURIComponent(a.getAttribute("href").slice(1)));
+        if (h) przewinDo(h);
+      }
+    });
+
+    document.addEventListener("mousemove", uspokojWkrotce, { passive: true });
+    window.addEventListener("resize", () => { pokazLinieCzytania(); aktualizujInfo(); });
+    window.addEventListener("hashchange", otworzZHasha);
+
+    document.addEventListener("paste", (e) => {
+      if (S.edytor || (e.target instanceof Element && e.target.closest("input, textarea"))) return;
+      const obrazki = [...(e.clipboardData || {}).items || []].filter((it) => it.kind === "file" && it.type.startsWith("image/")).map((it) => it.getAsFile());
+      if (!obrazki.length || !S.sciezka) return;
+      e.preventDefault();
+      otworzEdytor({ k: blokCzytania(), pliki: obrazki });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          if (document.body.classList.contains("bez-drzewa")) przelaczPanel("bez-drzewa", "btn-drzewo");
+          document.body.classList.remove("skupienie");
+          $("filtr").focus();
+          $("filtr").select();
+        }
+        return;
+      }
+      const k = e.key;
+      let obsluzony = true;
+      if (k === " " || k === "Spacebar") przelaczGranie();
+      else if (k === "ArrowUp") ustawPoziom(P.poziom + 1);
+      else if (k === "ArrowDown") ustawPoziom(P.poziom - 1);
+      else if (k === "+" || k === "=") ustawRozmiar(LS.get("rozmiar", 17) + 1);
+      else if (k === "-" || k === "_") ustawRozmiar(LS.get("rozmiar", 17) - 1);
+      else if (k === "f" || k === "F") document.body.classList.toggle("skupienie");
+      else if (k === "t" || k === "T") przelaczMotyw();
+      else if (k === "n" || k === "N") otworzEdytor({ k: blokCzytania() });
+      else if (k === "?") przelaczOkienko("okno-pomoc");
+      else if (k === "Home") { $("przewijak").scrollTop = 0; P.pozycja = 0; }
+      else if (k === "End") { const p = $("przewijak"); p.scrollTop = p.scrollHeight; }
+      else if (k === "Escape") {
+        if (!$("podglad").hidden) $("podglad").hidden = true;
+        else if ([...document.querySelectorAll(".okienko")].some((o) => !o.hidden)) for (const o of document.querySelectorAll(".okienko")) o.hidden = true;
+        else if (document.body.classList.contains("skupienie")) document.body.classList.remove("skupienie");
+        else obsluzony = false;
+      } else obsluzony = false;
+      if (obsluzony) e.preventDefault();
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      zapiszPozycjeTeraz();
+      if (S.edytor && S.edytor.ta.value + "|" + S.edytor.obrazy.map((o) => o.id).join(",") !== S.edytor.start) { e.preventDefault(); e.returnValue = ""; }
+    });
+  }
+
+  // ------------------------------------------------------------------ start
+  function init() {
+    ustawPoziom(P.poziom);
+    ustawRozmiar(LS.get("rozmiar", 17));
+    ustawSzerokosc(LS.get("szerokosc", 760));
+    $("chk-linie").checked = LS.get("linie", false);
+    $("chk-linia").checked = LS.get("liniaCzytania", false);
+    for (const [klasa, przycisk] of [["bez-spisu", "btn-spis"], ["bez-drzewa", "btn-drzewo"]]) {
+      const ukryty = LS.get(klasa, false);
+      document.body.classList.toggle(klasa, ukryty);
+      $(przycisk).classList.toggle("wlaczony", !ukryty);
+    }
+    podlacz();
+    wczytajDrzewo(false);
+    if (location.hash.length > 1) otworzZHasha();
+    else if (LS.get("ostatni", null)) idzDo(LS.get("ostatni", null));
+    setInterval(sprawdzZmiany, 3000);
+  }
+
+  init();
+})();
