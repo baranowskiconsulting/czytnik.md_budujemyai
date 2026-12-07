@@ -87,7 +87,7 @@ WERSJA                   numer wersji paczki
 
 1. Zmień numer w `WERSJA`, zrób commit.
 2. `python narzedzia/paczka.py` — paczka ZIP z ostatniego commita (bez `strona/` i plików lokalnych) i `strona/pobierz/info.json` z rozmiarem i SHA-256.
-3. Z folderu `strona`: `npx vercel@68.0.0 deploy --prod --yes --scope daniel-baranowski-budujemy-ai`.
+3. Skopiuj folder `strona` (z `.vercel`) **poza repozytorium** i z tej kopii uruchom `npx vercel@68.0.0 deploy --prod --yes --scope daniel-baranowski-budujemy-ai`. Wdrożenie z folderu w repo Vercel blokuje („commit author doesn't have permission”), bo czyta autora ostatniego commita.
 
 ## Licencja
 
