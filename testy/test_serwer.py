@@ -145,5 +145,26 @@ class TestSerwera(unittest.TestCase):
         self.assertEqual(kod, 404)
 
 
+class TestAdresu(unittest.TestCase):
+    """--adres (dla CzytnikMD.exe): adres strony z plikiem w vaulcie i spoza niego, bez otwierania przeglądarki."""
+
+    def test_adres(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp) / "vault"
+            (vault / "Folder").mkdir(parents=True)
+            plik = vault / "Folder" / "Scenariusz ółż.md"
+            plik.write_text("x", encoding="utf-8")
+            poza = Path(tmp) / "poza.md"
+            poza.write_text("x", encoding="utf-8")
+            with mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={"vault": str(vault)}), \
+                 mock.patch.object(czytnik, "serwer_dziala", return_value=True):
+                self.assertEqual(czytnik.przygotuj_adres(None, 8797), "http://127.0.0.1:8797/")
+                self.assertEqual(czytnik.przygotuj_adres(str(plik), 8797),
+                                 "http://127.0.0.1:8797/#p=Folder/Scenariusz%20%C3%B3%C5%82%C5%BC.md")
+                self.assertIn("poza.md", czytnik.przygotuj_adres(str(poza), 8797))
+
+
 if __name__ == "__main__":
     unittest.main()

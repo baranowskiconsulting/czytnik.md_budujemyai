@@ -961,6 +961,41 @@
     $(przycisk).classList.toggle("wlaczony", !ukryty);
   }
 
+  // ------------------------------------------------------------------ oko: niewidoczne w nagraniu
+  // Działa tylko we własnym oknie czytnika (CzytnikMD.exe z WebView2), które ukrywa się przed
+  // przechwytywaniem ekranu (SetWindowDisplayAffinity). W zwykłej przeglądarce przycisku nie ma.
+  const OKNO = window.chrome && window.chrome.webview;
+  let stanOka = null;
+
+  function podlaczOko() {
+    if (!OKNO) return;
+    $("btn-oko").hidden = false;
+    OKNO.addEventListener("message", (e) => {
+      const w = String(e.data || "");
+      if (w.startsWith("ukrycie:")) pokazOko(w.slice(8));
+    });
+    $("btn-oko").addEventListener("click", () => {
+      OKNO.postMessage(stanOka === "ukryte" || stanOka === "czarne" ? "ukryj:0" : "ukryj:1");
+    });
+    OKNO.postMessage("stan");
+  }
+
+  function pokazOko(stan) {
+    const poprzedni = stanOka;
+    stanOka = stan;
+    const wlaczone = stan === "ukryte" || stan === "czarne";
+    $("btn-oko").classList.toggle("aktywne", wlaczone);
+    $("btn-oko").title = wlaczone
+      ? "Okno niewidoczne w nagraniu (kliknij, żeby pokazać)"
+      : "Ukryj okno przed nagrywaniem ekranu (LocalCam, OBS)";
+    $("znacznik-ukrycia").hidden = !wlaczone;
+    if (poprzedni === null || poprzedni === stan) return;
+    if (stan === "ukryte") toast("Okno niewidoczne w nagraniu — Ty widzisz je normalnie");
+    else if (stan === "czarne") toast("W nagraniu okno będzie czarnym prostokątem (starszy Windows)");
+    else if (stan === "blad") toast("Nie udało się ukryć okna przed nagrywaniem", true);
+    else toast("Okno znowu widoczne w nagraniu");
+  }
+
   function przelaczOkienko(id) {
     for (const o of document.querySelectorAll(".okienko")) if (o.id !== id) o.hidden = true;
     $(id).hidden = !$(id).hidden;
@@ -973,6 +1008,7 @@
     $("btn-szybciej").addEventListener("click", () => ustawPoziom(P.poziom + 1));
     $("suwak").addEventListener("input", (e) => ustawPoziom(Number(e.target.value)));
     $("btn-motyw").addEventListener("click", przelaczMotyw);
+    podlaczOko();
     $("btn-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("btn-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
     $("zwin-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));

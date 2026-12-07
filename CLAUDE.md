@@ -14,6 +14,7 @@ Instrukcja dla Claude Code, gdy ktoś prosi o instalację albo zmiany w tym czyt
 ## Zasady przy zmianach
 
 - Serwer (`czytnik.py`) używa tylko biblioteki standardowej Pythona. Nie dodawaj zależności.
+- Okno to `CzytnikMD.exe` (C# 5, kompilator z .NET Framework, WinForms + WebView2 z `narzedzia/webview2`). Ikona oka = `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`, zakładane w `OnHandleCreated`, zanim okno się pokaże. Strona rozmawia z oknem przez `window.chrome.webview` (`ukryj:1`, `ukryj:0`, `stan` → `ukrycie:<stan>`). Test: `GetWindowDisplayAffinity` = `0x11` i zrzut pulpitu bez okna.
 - Interfejs (`web/`) bez narzędzi do budowania: czysty HTML/CSS/JS, `markdown-it` z `web/vendor/` (bez CDN w czasie działania).
 - Plik `.md` użytkownika jest tylko do odczytu. Jedyny zapis to `<nazwa>.dopowiedzenia.json` obok niego.
 - Nie osłabiaj zabezpieczeń: sprawdzanie `Host` i `Origin`, ograniczenie do `.md` i obrazków, CSP strony.

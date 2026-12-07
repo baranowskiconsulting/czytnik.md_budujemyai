@@ -25,7 +25,7 @@
 <main class="dok">
   <p class="eyebrow">Dokument</p>
   <h1>Regulamin użytkowania aplikacji Czytnik MD</h1>
-  <p class="meta">Wersja 1.0 · obowiązuje od 7 grudnia 2026 r.</p>
+  <p class="meta">Wersja 1.1 · obowiązuje od 7 grudnia 2026 r. (dodana funkcja ukrywania okna przed nagrywaniem ekranu)</p>
 
   <p class="wazne">W skrócie: Czytnik MD jest <b>bezpłatny</b> i udostępniony jako <b>otwarte oprogramowanie na licencji Apache 2.0</b>. Działa na Twoim komputerze i nie wysyła nigdzie Twoich plików. Pobierasz go bez zakładania konta. Poniżej pełne zasady.</p>
 
@@ -58,9 +58,10 @@
   <h2>§ 4. Wymagania techniczne i bezpieczeństwo</h2>
   <ol>
     <li>Do korzystania ze Strony potrzebne jest urządzenie z dostępem do internetu i aktualna przeglądarka internetowa.</li>
-    <li>Do używania Aplikacji potrzebny jest komputer z systemem <b>Windows 10 lub 11</b>, <b>Python 3.10</b> lub nowszy (z python.org) oraz przeglądarka <b>Microsoft Edge</b> albo <b>Google Chrome</b>. Aplikacja nie działa na telefonach ani tabletach.</li>
+    <li>Do używania Aplikacji potrzebny jest komputer z systemem <b>Windows 10 lub 11</b>, <b>Python 3.10</b> lub nowszy (z python.org) oraz składnik <b>Microsoft Edge WebView2</b> (wbudowany w Windows 11). Bez WebView2 Aplikacja otwiera się w oknie przeglądarki <b>Microsoft Edge</b> albo <b>Google Chrome</b>, bez funkcji ukrywania okna przed nagrywaniem. Aplikacja nie działa na telefonach ani tabletach.</li>
     <li>Korzystanie z usług elektronicznych wiąże się z ogólnymi zagrożeniami, np. złośliwym oprogramowaniem lub podszywaniem się pod strony. Pobieraj Aplikację tylko ze Strony. Możesz sprawdzić, czy plik nie został zmieniony, porównując jego sumę kontrolną SHA-256 z sumą podaną w oknie pobierania.</li>
     <li>Instalacja tworzy skrót na pulpicie i dopisuje Aplikację do menu „Otwórz za pomocą” dla plików <code>.md</code> w ustawieniach Twojego konta Windows. Plik <code>Usun z menu.cmd</code> z Paczki cofa te zmiany.</li>
+    <li><b>Ukrywanie okna przed nagrywaniem</b> (ikona oka) korzysta z mechanizmu systemu Windows, który wyklucza okno z przechwytywania ekranu (Windows 10 w wersji 2004 lub nowszej, Windows 11). Usługodawca nie ma wpływu na to, czy każdy program do nagrywania lub udostępniania ekranu respektuje ten mechanizm. Przed ważnym nagraniem lub spotkaniem sprawdź działanie funkcji krótką próbą. W starszych wersjach Windows okno w nagraniu może być widoczne jako czarny prostokąt.</li>
   </ol>
 
   <h2>§ 5. Licencja Apache 2.0</h2>
@@ -69,7 +70,7 @@
     <li>Licencja pozwala bezpłatnie używać, kopiować, zmieniać i rozpowszechniać Aplikację, także w celach komercyjnych, pod warunkami w niej opisanymi, w szczególności: dołączenia kopii Licencji, zachowania pliku <code>NOTICE</code> i informacji o prawach autorskich oraz oznaczenia wprowadzonych zmian.</li>
     <li>W sprawach praw do kodu Aplikacji rozstrzyga Licencja. Regulamin nie ogranicza uprawnień, które daje Licencja.</li>
     <li>Licencja nie daje prawa do używania nazw i znaków „BudujemyAI” oraz „Czytnik MD” w sposób sugerujący, że Usługodawca popiera Twoją wersję Aplikacji (pkt 6 Licencji). Dozwolone jest zwykłe opisanie pochodzenia kodu.</li>
-    <li>Aplikacja zawiera bibliotekę <b>markdown-it</b> udostępnioną na licencji MIT. Informacja o niej jest w pliku <code>NOTICE</code>.</li>
+    <li>Aplikacja zawiera bibliotekę <b>markdown-it</b> (licencja MIT) oraz biblioteki <b>Microsoft Edge WebView2 SDK</b> (licencja w stylu BSD, Copyright Microsoft Corporation). Informacje o nich są w pliku <code>NOTICE</code> i w folderze <code>narzedzia/webview2</code>.</li>
   </ol>
 
   <h2>§ 6. Zasady korzystania</h2>

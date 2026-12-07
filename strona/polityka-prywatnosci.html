@@ -25,7 +25,7 @@
 <main class="dok">
   <p class="eyebrow">Dokument</p>
   <h1>Polityka prywatności Czytnika MD</h1>
-  <p class="meta">Wersja 1.0 · obowiązuje od 7 grudnia 2026 r.</p>
+  <p class="meta">Wersja 1.1 · obowiązuje od 7 grudnia 2026 r. (okno czytnika w Microsoft Edge WebView2, funkcja ukrywania przed nagrywaniem)</p>
 
   <div class="wazne">
     <p><b>W skrócie:</b></p>
@@ -54,12 +54,13 @@
   <p><b>Bez zewnętrznych usług.</b> Strona nie korzysta z Google Analytics ani innej analityki, pikseli reklamowych, czcionek z Google Fonts ani skryptów z innych serwisów. Linki do innych stron (np. python.org, apache.org) prowadzą do serwisów, które mają własne zasady prywatności. Te strony dostają Twoje dane dopiero wtedy, gdy w taki link klikniesz.</p>
 
   <h2>3. Aplikacja Czytnik MD</h2>
-  <p>Aplikacja działa wyłącznie na Twoim komputerze. Uruchamia mały serwer dostępny <b>tylko z tego komputera</b> (adres 127.0.0.1) i pokazuje pliki w oknie przeglądarki Edge albo Chrome.</p>
+  <p>Aplikacja działa wyłącznie na Twoim komputerze. Uruchamia mały serwer dostępny <b>tylko z tego komputera</b> (adres 127.0.0.1) i pokazuje pliki we własnym oknie, które korzysta z silnika <b>Microsoft Edge WebView2</b>. Awaryjnie, gdy WebView2 nie ma w systemie, pliki otwierają się w oknie przeglądarki Edge albo Chrome.</p>
   <ul>
     <li><b>Nie mam dostępu do niczego, co robisz w Aplikacji.</b> Aplikacja nie wysyła mi ani nikomu innemu Twoich plików, dopowiedzeń, ustawień ani informacji o tym, jak z niej korzystasz. Nie ma w niej analityki, kont ani aktualizacji „w tle”.</li>
-    <li><b>Co zapisuje na Twoim komputerze:</b> folder z notatkami w pliku <code>ustawienia.json</code>; dopowiedzenia i wklejone obrazki w plikach <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok czytanych plików; wygląd, tempo przewijania i miejsce czytania w pamięci okna przeglądarki (profil w folderze <code>.profil</code> obok Aplikacji). Wszystko to możesz w każdej chwili usunąć.</li>
+    <li><b>Co zapisuje na Twoim komputerze:</b> folder z notatkami w pliku <code>ustawienia.json</code>; dopowiedzenia i wklejone obrazki w plikach <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok czytanych plików; wygląd, tempo przewijania i miejsce czytania w pamięci okna (profil w folderze <code>.profil-webview</code> albo <code>.profil</code> obok Aplikacji); rozmiar i położenie okna oraz stan ikony oka w pliku <code>okno.ini</code>. Wszystko to możesz w każdej chwili usunąć.</li>
+    <li><b>Ukrywanie przed nagrywaniem:</b> ikona oka prosi system Windows, żeby nie pokazywał okna czytnika w nagraniach, zrzutach i udostępnianiu ekranu. To ustawienie działa tylko na Twoim komputerze i niczego nie wysyła.</li>
     <li><b>Internet:</b> Aplikacja nie łączy się z internetem sama z siebie. Strona internetowa otworzy się tylko wtedy, gdy klikniesz link w czytanym pliku. Obrazki z internetu wpisane w plikach nie są pobierane.</li>
-    <li><b>Przeglądarka jako okno:</b> okno czytnika to Microsoft Edge albo Google Chrome. Te programy mogą przesyłać swoim producentom dane diagnostyczne zgodnie z Twoimi ustawieniami systemu i przeglądarki. Microsoft i Google robią to jako odrębni administratorzy, na zasadach opisanych w ich politykach prywatności. Aplikacja tego nie zmienia ani nie rozszerza.</li>
+    <li><b>Silnik okna:</b> okno czytnika korzysta z Microsoft Edge WebView2 (awaryjnie z przeglądarki Edge albo Chrome). Te składniki mogą przesyłać swoim producentom dane diagnostyczne zgodnie z Twoimi ustawieniami systemu i przeglądarki. Microsoft i Google robią to jako odrębni administratorzy, na zasadach opisanych w ich politykach prywatności. Aplikacja tego nie zmienia ani nie rozszerza.</li>
     <li><b>Możesz to sprawdzić:</b> kod Aplikacji jest otwarty na licencji Apache 2.0 i dostajesz go w całości w paczce do pobrania.</li>
   </ul>
 

@@ -8,3 +8,6 @@ instalacja.log
 strona/pobierz/
 strona/.vercel/
 strona/.env*
+okno.ini
+okno.log
+.profil-webview/

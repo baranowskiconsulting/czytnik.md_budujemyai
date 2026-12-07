@@ -49,10 +49,11 @@
         </button>
         <a class="btn btn-drugi" href="#jak-dziala">Zobacz, jak działa</a>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.0.0</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.1.0</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
         <span class="chip">plik .md bez zmian</span>
+        <span class="chip">niewidoczny w nagraniu</span>
         <span class="chip">bez cookies i śledzenia</span>
         <span class="chip">Apache 2.0</span>
       </div>
@@ -112,7 +113,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h8"/></svg></div>
         <h3>Czytelnie jak w Obsidianie</h3>
-        <p>Właściwości z nagłówka pliku, tagi, ramki <code>[!warning]</code>, tabele, listy zadań, linki <code>[[...]]</code> i obrazki z vaulta.</p>
+        <p>Właściwości z nagłówka pliku, tagi, ramki <code>[!warning]</code>, tabele, listy zadań, linki <code>[[...]]</code> i obrazki z vaulta. Ciemne albo jasne tło.</p>
       </div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
@@ -130,9 +131,9 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         <p>Gdy ktoś (np. Claude) poprawi plik na dysku, czytnik pokazuje nową wersję i zostaje w tym samym miejscu tekstu.</p>
       </div>
       <div class="card">
-        <div class="ik"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
-        <h3>Ciemny albo jasny</h3>
-        <p>Ciemne tło domyślnie, jasne jednym klawiszem. Rozmiar tekstu i szerokość kolumny, także na całe okno.</p>
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.5 9.5 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></div>
+        <h3>Niewidoczny w nagraniu</h3>
+        <p>Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu (LocalCam, OBS, Teams, Zoom). Ty widzisz scenariusz, widzowie nie.</p>
       </div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
@@ -173,6 +174,33 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     </div>
   </section>
 
+  <!-- NIEWIDOCZNY W NAGRANIU -->
+  <section id="nagrywanie">
+    <div class="funkcja">
+      <div class="funkcja-tekst">
+        <p class="eyebrow">Nowość w wersji 1.1</p>
+        <h2>Czytasz scenariusz, a w nagraniu go nie ma</h2>
+        <p class="lead">Kliknij <b>ikonę oka</b> w pasku czytnika. Okno zniknie z nagrania ekranu i z udostępniania na spotkaniu, a Ty dalej widzisz je normalnie.</p>
+        <ul>
+          <li>Działa z <b>LocalCam</b>, <b>OBS</b>, Narzędziem Wycinanie i udostępnianiem ekranu w Teams, Zoom czy Google Meet.</li>
+          <li>W nagraniu widać to, co jest pod oknem czytnika: Twoją prezentację, program albo pulpit.</li>
+          <li>Przy włączonym oku w pasku czytnika świeci znacznik <b>„niewidoczne w nagraniu”</b>. Czytnik pamięta ustawienie przy kolejnym uruchomieniu i ukrywa okno, zanim pojawi się na ekranie.</li>
+          <li>Ten sam mechanizm Windows (<code>WDA_EXCLUDEFROMCAPTURE</code>) ukrywa okna ustawień w programach do transmisji. Wymaga Windows 10 w wersji 2004 lub nowszej albo Windows 11.</li>
+        </ul>
+      </div>
+      <div class="nagranie-porownanie" aria-label="Porównanie: na Twoim ekranie okno czytnika jest widoczne, w nagraniu go nie ma">
+        <div class="monitorek">
+          <p class="etykieta">Na Twoim ekranie</p>
+          <div class="pulpit"><div class="slajd"><i></i><i></i><i></i></div><div class="okno-czytnika"><span></span><span></span><span></span><span></span><b>oko włączone</b></div></div>
+        </div>
+        <div class="monitorek">
+          <p class="etykieta">W nagraniu (LocalCam, OBS)</p>
+          <div class="pulpit"><div class="slajd"><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PORÓWNANIE -->
   <section>
     <div class="sec-head">
@@ -188,6 +216,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
           <tr><td>Notatki i obrazki bez zmiany pliku</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">dopisujesz do pliku</span></td><td class="nasz"><span class="pill ok">osobny plik obok</span></td></tr>
           <tr><td>Tempo w słowach na minutę i czas do końca</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
           <tr><td>Odświeżanie po zmianie pliku na dysku</td><td><span class="pill warn">ręcznie (F5)</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak, w tym samym miejscu</span></td></tr>
+          <tr><td>Okno niewidoczne w nagraniu ekranu</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">ikona oka</span></td></tr>
           <tr><td>Działa bez internetu i bez konta</td><td><span class="pill ok">tak</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
         </tbody>
       </table>
@@ -204,7 +233,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     <div class="req">
       <div><b>Windows 10 lub 11</b><span>Zwykłe konto użytkownika wystarczy.</span></div>
       <div><b>Python 3.10+</b><span>Bezpłatnie z python.org, przy instalacji zaznacz „Add python.exe to PATH”.</span></div>
-      <div><b>Microsoft Edge lub Google Chrome</b><span>Edge jest w każdym Windowsie. Czytnik otwiera się w jego oknie, bez paska adresu.</span></div>
+      <div><b>Microsoft Edge WebView2</b><span>Silnik Edge wbudowany w Windows 11 (w Windows 10 instaluje się razem z Edge). Bez niego czytnik otworzy się w oknie Edge lub Chrome, ale bez ukrywania przed nagraniem.</span></div>
       <div><b>Folder z notatkami</b><span>Vault Obsidiana albo dowolny folder z plikami .md, także na Dysku Google.</span></div>
     </div>
   </section>
@@ -238,6 +267,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>V</kbd></div><span>wklej obrazek jako dopowiedzenie</span></div>
       <div class="klawisz"><kbd>F</kbd><span>tryb skupienia (bez paneli)</span></div>
       <div class="klawisz"><kbd>T</kbd><span>jasny / ciemny</span></div>
+      <div class="klawisz"><kbd>ikona oka</kbd><span>okno niewidoczne w nagraniu ekranu</span></div>
       <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>F</kbd></div><span>szukaj w plikach</span></div>
       <div class="klawisz"><kbd>?</kbd><span>ściąga skrótów w aplikacji</span></div>
     </div>
@@ -268,6 +298,8 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
       <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
       <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta, a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
+      <details><summary>Jak ukryć czytnik przed nagrywaniem ekranu?</summary><p>Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań LocalCam i OBS, ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie.</p></details>
+      <details><summary>Nie widzę ikony oka.</summary><p>Oko działa tylko we własnym oknie czytnika (wersja 1.1, skrót „Czytnik MD”). Jeśli w systemie brakuje składnika Microsoft Edge WebView2, czytnik otwiera się awaryjnie w oknie Edge lub Chrome i tam ukrywanie nie jest możliwe. Uruchom ponownie <code>Zainstaluj.cmd</code> z nowej paczki.</p></details>
       <details><summary>Czy jest wersja na telefon albo Maca?</summary><p>Na razie nie. Czytnik jest przygotowany pod Windows 10 i 11. Na telefonie możesz wysłać sobie link do tej strony i pobrać czytnik na komputerze.</p></details>
       <details><summary>Windows pokazuje „System Windows ochronił ten komputer”.</summary><p>Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania.</p></details>
       <details><summary>Nie widzę czytnika w menu prawego przycisku.</summary><p>Jest w „Otwórz za pomocą → Czytnik MD”. Osobna pozycja „Otwórz w Czytniku MD” w Windows 11 jest schowana pod „Pokaż więcej opcji” (albo Shift + prawy przycisk).</p></details>
@@ -284,7 +316,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
       Pobierz na komputer
     </button>
-    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.0.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.1.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">
@@ -295,7 +327,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <a href="mailto:ai@baranowski.consulting">Kontakt</a>
     </nav>
     <p>Czytnik MD · Copyright 2026 Daniel Baranowski, BudujemyAI · ul. Ludwika Zamenhofa 26/4, 58-105 Świdnica · NIP 8842837406</p>
-    <p>Zawiera bibliotekę markdown-it (licencja MIT).</p>
+    <p>Zawiera bibliotekę markdown-it (licencja MIT) i Microsoft Edge WebView2 SDK (licencja w stylu BSD).</p>
   </footer>
 </div>
 

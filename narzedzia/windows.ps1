@@ -55,7 +55,11 @@ function Zbuduj-Exe {
     $tmp = Join-Path $env:TEMP ('CzytnikMD-' + [guid]::NewGuid().ToString('N') + '.cs')
     [IO.File]::WriteAllText($tmp, $zrodlo, (New-Object Text.UTF8Encoding $true))
     try {
-        $wynik = & $csc /nologo /target:winexe /optimize+ "/out:$Exe" "/win32icon:$Ikona" /reference:System.Windows.Forms.dll $tmp 2>&1
+        $wv2 = Join-Path $PSScriptRoot 'webview2'
+        $wynik = & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$Exe" "/win32icon:$Ikona" `
+            /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
+            "/reference:$wv2\Microsoft.Web.WebView2.Core.dll" "/reference:$wv2\Microsoft.Web.WebView2.WinForms.dll" `
+            $tmp 2>&1
         if ($LASTEXITCODE -ne 0) { Write-Host ($wynik | Out-String); throw 'Kompilacja CzytnikMD.exe nie powiodla sie.' }
     } finally {
         Remove-Item $tmp -ErrorAction SilentlyContinue

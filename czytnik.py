@@ -450,7 +450,8 @@ def komunikat(tekst: str) -> None:
         print(tekst, file=sys.stderr)
 
 
-def otworz_okno(argument_pliku: str | None, port: int) -> int:
+def przygotuj_adres(argument_pliku: str | None, port: int) -> str | None:
+    """Folder notatek (pierwsze uruchomienie: okno wyboru), serwer w tle, adres strony do otwarcia."""
     ustawienia = wczytaj_ustawienia()
     vault = ustawienia.get("vault")
     if not vault or not Path(vault).is_dir():
@@ -459,10 +460,10 @@ def otworz_okno(argument_pliku: str | None, port: int) -> int:
             if argument_pliku:
                 vault = str(Path(argument_pliku).resolve().parent)
             else:
-                return 1
+                return None
         ustawienia["vault"] = str(Path(vault).resolve())
         zapisz_ustawienia(ustawienia)
-    vault_p = Path(ustawienia["vault"])
+    vault_p = Path(ustawienia["vault"]).resolve()
 
     if not serwer_dziala(port):
         flagi = 0
@@ -474,6 +475,7 @@ def otworz_okno(argument_pliku: str | None, port: int) -> int:
         subprocess.Popen(
             [str(python), str(Path(__file__).resolve()), "--serwer", "--port", str(port)],
             creationflags=flagi, close_fds=True, cwd=str(FOLDER),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         for _ in range(50):
             time.sleep(0.1)
@@ -481,12 +483,20 @@ def otworz_okno(argument_pliku: str | None, port: int) -> int:
                 break
         else:
             komunikat("Nie udało się uruchomić serwera czytnika (port %d zajęty?)." % port)
-            return 1
+            return None
 
     adres = f"http://127.0.0.1:{port}/"
     if argument_pliku:
         md = Path(argument_pliku).resolve()
         adres += "#p=" + urllib.parse.quote(opis_sciezki(vault_p, md)["sciezka"], safe="/")
+    return adres
+
+
+def otworz_okno(argument_pliku: str | None, port: int) -> int:
+    """Okno w Edge/Chrome (tryb aplikacji). Własne okno z WebView2 daje CzytnikMD.exe."""
+    adres = przygotuj_adres(argument_pliku, port)
+    if not adres:
+        return 1
 
     przegladarka = znajdz_przegladarke()
     if not przegladarka:
@@ -508,6 +518,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vault", help="folder z notatkami (nadpisuje ustawienia)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("CZYTNIK_PORT", PORT_DOMYSLNY)))
     parser.add_argument("--bez-wygasania", action="store_true", help="serwer nie wyłącza się sam")
+    parser.add_argument("--adres", action="store_true",
+                        help="przygotuj serwer i wypisz adres strony zamiast otwierać przeglądarkę (dla CzytnikMD.exe)")
     a = parser.parse_args(argv)
 
     if a.serwer:
@@ -516,6 +528,12 @@ def main(argv: list[str] | None = None) -> int:
             print("Brak folderu z notatkami: podaj --vault albo uruchom czytnik bez --serwer.", file=sys.stderr)
             return 1
         uruchom_serwer(Path(vault).resolve(), a.port, wygasanie=not a.bez_wygasania)
+        return 0
+    if a.adres:
+        adres = przygotuj_adres(a.plik, a.port)
+        if not adres:
+            return 1
+        print(adres, flush=True)
         return 0
     return otworz_okno(a.plik, a.port)
 

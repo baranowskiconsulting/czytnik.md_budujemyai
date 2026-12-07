@@ -378,3 +378,14 @@ body.gra .graj .ik-pauza { display: block; }
 
 /* wąskie okno: pasek przewijania bez dodatkowych informacji */
 @container (max-width: 620px) { .pasek .info { display: none; } .predkosc input { width: 110px; } }
+
+/* oko: okno niewidoczne w nagraniu (tylko we własnym oknie czytnika, CzytnikMD.exe) */
+#btn-oko .oko-zamkniete, #btn-oko.aktywne .oko-otwarte { display: none; }
+#btn-oko.aktywne .oko-zamkniete { display: block; }
+#btn-oko.aktywne { color: rgb(var(--dop)); background: rgba(var(--dop), .16); }
+:root:not([data-motyw="jasny"]) #btn-oko.aktywne { filter: brightness(1.2); }
+.znacznik-ukrycia {
+  flex: 0 0 auto; margin: 0 10px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  color: rgb(var(--dop)); background: rgba(var(--dop), .14); border: 1px solid rgba(var(--dop), .35); white-space: nowrap;
+}
+:root:not([data-motyw="jasny"]) .znacznik-ukrycia { filter: brightness(1.2); }

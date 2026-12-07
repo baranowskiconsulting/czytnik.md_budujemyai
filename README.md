@@ -12,6 +12,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 
 - **Wygląd jak w Obsidianie**: blok właściwości z frontmattera (tagi jako pigułki), callouty `> [!warning]` (także zwijane), wikilinki `[[plik|tekst]]` i `[[plik#nagłówek]]`, obrazki `![[obraz.webp]]`, `==zakreślenie==`, `#tagi`, listy zadań, tabele, kod.
 - **Motyw ciemny** (domyślnie) i **jasny** — klawisz `T`.
+- **Niewidoczny w nagraniu** — ikona oka ukrywa okno czytnika przed nagrywaniem i udostępnianiem ekranu (LocalCam, OBS, Teams, Zoom). Ty widzisz je dalej (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+).
 - **Spis treści** po lewej (stały panel z nagłówkami, bieżąca część podświetlona) i **drzewo plików** po prawej z wyszukiwarką. Każdy panel chowasz przyciskiem **−**, a przywracasz ikoną w pasku u góry; szerokość kolumny „pełna” rozciąga tekst na całe okno.
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
 - **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
@@ -22,7 +23,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 
 - **Windows 10 lub 11**.
 - **Python 3.10+** z [python.org](https://www.python.org/downloads/) (przy instalacji zaznacz „Add python.exe to PATH”). Bez dodatkowych bibliotek.
-- **Microsoft Edge** albo **Google Chrome** (czytnik otwiera się w ich oknie aplikacji, bez paska adresu).
+- **Microsoft Edge WebView2** (wbudowany w Windows 11; w Windows 10 instaluje się z Edge). Bez niego czytnik otwiera się w oknie Edge/Chrome, ale bez ikony oka.
 
 ## Szybki start
 
@@ -46,13 +47,14 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
 | `F` | tryb skupienia (bez paneli) |
 | `T` | jasny / ciemny |
+| ikona oka | okno niewidoczne w nagraniu ekranu (tylko we własnym oknie czytnika) |
 | `Home` / `End` | początek / koniec |
 | `Ctrl+F` | szukaj w plikach |
 | `?` | ściąga skrótów |
 
 ## Jak to działa
 
-`czytnik.py` uruchamia mały serwer (tylko biblioteka standardowa Pythona) na `127.0.0.1:8797` i otwiera okno Edge/Chrome w trybie aplikacji z osobnym profilem (`.profil`). Serwer wyłącza się sam ok. 5 minut po zamknięciu ostatniego okna.
+`CzytnikMD.exe` (kompilowany przy instalacji z `narzedzia/CzytnikMD.cs`) uruchamia `czytnik.py --adres`, czyli mały serwer z biblioteką standardową Pythona na `127.0.0.1:8797`, i pokazuje stronę we własnym oknie z **Microsoft Edge WebView2** (profil `.profil-webview`, rozmiar okna i stan oka w `okno.ini`). Własne okno pozwala ukryć je przed nagrywaniem ekranu, czego nie da się zrobić z oknem przeglądarki. Bez WebView2 `czytnik.py` otwiera okno Edge/Chrome w trybie aplikacji (`.profil`). Serwer wyłącza się sam ok. 5 minut po zamknięciu ostatniego okna.
 
 Bezpieczeństwo:
 - serwer słucha tylko na komputerze lokalnym i sprawdza nagłówek `Host` (ochrona przed podszyciem przez obce strony),
@@ -68,7 +70,8 @@ czytnik.py               serwer + uruchamiacz okna
 web/                     interfejs (HTML, CSS, JS)
 web/vendor/              markdown-it 14.1.0 (MIT)
 narzedzia/windows.ps1    skrót, „Otwórz za pomocą” i menu prawego przycisku
-narzedzia/CzytnikMD.cs   mały program uruchamiający (kompilowany przy instalacji do CzytnikMD.exe)
+narzedzia/CzytnikMD.cs   okno czytnika z WebView2 i ikoną oka (kompilowane przy instalacji do CzytnikMD.exe)
+narzedzia/webview2/      biblioteki Microsoft Edge WebView2 SDK 1.0.4314.35 (licencja BSD, NOTICE.txt)
 narzedzia/ikona.py       rysuje ikona.ico (wymaga Pillow)
 Zainstaluj.cmd           skrót + menu
 Dodaj do menu.cmd        tylko „Otwórz za pomocą” i menu prawego przycisku
@@ -89,4 +92,4 @@ WERSJA                   numer wersji paczki
 ## Licencja
 
 Apache License 2.0 — zob. [`LICENSE`](LICENSE) i [`NOTICE`](NOTICE). Copyright 2026 Daniel Baranowski, BudujemyAI.
-Dołączona biblioteka markdown-it jest na licencji MIT (informacja w `NOTICE`).
+Dołączone: markdown-it (MIT) i Microsoft Edge WebView2 SDK (licencja w stylu BSD) — informacje w `NOTICE`.
