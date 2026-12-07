@@ -1,4 +1,4 @@
-# Czytnik MD - integracja z Windows: skrot na pulpicie i pozycja w menu prawego przycisku.
+# Czytnik MD - integracja z Windows: skrot na pulpicie, "Otworz za pomoca" i menu prawego przycisku.
 # Uzycie (zwykle przez pliki .cmd w glownym folderze):
 #   powershell -ExecutionPolicy Bypass -File narzedzia\windows.ps1 -Akcja skrot|menu|usun-menu|wszystko
 # Plik celowo bez polskich liter (PowerShell 5.1 czyta pliki bez BOM jako ANSI).
@@ -12,8 +12,13 @@ $ErrorActionPreference = 'Stop'
 $Folder = Split-Path -Parent $PSScriptRoot
 $Czytnik = Join-Path $Folder 'czytnik.py'
 $Ikona = Join-Path $Folder 'ikona.ico'
+$Exe = Join-Path $Folder 'CzytnikMD.exe'
 $NazwaMenu = 'Otw' + [char]0x00F3 + 'rz w Czytniku MD'
-$Klucz = 'HKCU:\Software\Classes\SystemFileAssociations\.md\shell\CzytnikMD'
+$KluczMenu = 'HKCU:\Software\Classes\SystemFileAssociations\.md\shell\CzytnikMD'
+$KluczApp = 'HKCU:\Software\Classes\Applications\CzytnikMD.exe'
+$ProgId = 'CzytnikMD.md'
+$KluczProgId = "HKCU:\Software\Classes\$ProgId"
+$KluczOpenWith = 'HKCU:\Software\Classes\.md\OpenWithProgids'
 
 function Znajdz-Pythonw {
     $kandydaci = @()
@@ -35,14 +40,47 @@ function Znajdz-Pythonw {
     throw 'Nie znaleziono Pythona. Zainstaluj Pythona 3.10+ z python.org (zaznacz "Add python.exe to PATH") i uruchom ponownie.'
 }
 
-function Utworz-Skrot {
+# Buduje CzytnikMD.exe (maly program uruchamiajacy) kompilatorem C# z .NET Framework.
+# Zwraca sciezke do exe albo $null, gdy kompilatora nie ma (wtedy zostaje uruchamianie przez pythonw).
+function Zbuduj-Exe {
     $pyw = Znajdz-Pythonw
+    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
+    if (-not (Test-Path $csc)) {
+        Write-Host 'Brak kompilatora C# (.NET Framework 4) - pomijam CzytnikMD.exe.'
+        return $null
+    }
+    $zrodlo = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'CzytnikMD.cs')
+    $zrodlo = $zrodlo.Replace('__PYTHONW__', $pyw.Replace('"', '""'))
+    $tmp = Join-Path $env:TEMP ('CzytnikMD-' + [guid]::NewGuid().ToString('N') + '.cs')
+    [IO.File]::WriteAllText($tmp, $zrodlo, (New-Object Text.UTF8Encoding $true))
+    try {
+        $wynik = & $csc /nologo /target:winexe /optimize+ "/out:$Exe" "/win32icon:$Ikona" /reference:System.Windows.Forms.dll $tmp 2>&1
+        if ($LASTEXITCODE -ne 0) { Write-Host ($wynik | Out-String); throw 'Kompilacja CzytnikMD.exe nie powiodla sie.' }
+    } finally {
+        Remove-Item $tmp -ErrorAction SilentlyContinue
+    }
+    return $Exe
+}
+
+function Polecenie-Otwarcia {
+    if (Test-Path $Exe) { return '"' + $Exe + '" "%1"' }
+    return '"' + (Znajdz-Pythonw) + '" "' + $Czytnik + '" "%1"'
+}
+
+function Utworz-Skrot {
+    $cel = Zbuduj-Exe
     $pulpit = [Environment]::GetFolderPath('Desktop')
     $sciezka = Join-Path $pulpit 'Czytnik MD.lnk'
     $sh = New-Object -ComObject WScript.Shell
     $s = $sh.CreateShortcut($sciezka)
-    $s.TargetPath = $pyw
-    $s.Arguments = '"' + $Czytnik + '"'
+    if ($cel) {
+        $s.TargetPath = $cel
+        $s.Arguments = ''
+    } else {
+        $s.TargetPath = Znajdz-Pythonw
+        $s.Arguments = '"' + $Czytnik + '"'
+    }
     $s.WorkingDirectory = $Folder
     $s.IconLocation = $Ikona + ',0'
     $s.Description = 'Czytnik MD - czytelny podglad plikow Markdown'
@@ -51,24 +89,49 @@ function Utworz-Skrot {
 }
 
 function Dodaj-Menu {
-    $pyw = Znajdz-Pythonw
-    New-Item -Path $Klucz -Force | Out-Null
-    Set-ItemProperty -Path $Klucz -Name '(default)' -Value $NazwaMenu
-    Set-ItemProperty -Path $Klucz -Name 'Icon' -Value ('"' + $Ikona + '"')
-    New-Item -Path "$Klucz\command" -Force | Out-Null
-    $polecenie = '"' + $pyw + '" "' + $Czytnik + '" "%1"'
-    Set-ItemProperty -Path "$Klucz\command" -Name '(default)' -Value $polecenie
-    Write-Host "Dodano pozycje menu prawego przycisku dla plikow .md."
-    Write-Host "W Windows 11 jest pod: Pokaz wiecej opcji (albo Shift + prawy przycisk)."
+    if (-not (Test-Path $Exe)) { [void](Zbuduj-Exe) }
+    $polecenie = Polecenie-Otwarcia
+
+    # 1) osobna pozycja w menu prawego przycisku
+    New-Item -Path $KluczMenu -Force | Out-Null
+    Set-ItemProperty -Path $KluczMenu -Name '(default)' -Value $NazwaMenu
+    Set-ItemProperty -Path $KluczMenu -Name 'Icon' -Value ('"' + $Ikona + '"')
+    New-Item -Path "$KluczMenu\command" -Force | Out-Null
+    Set-ItemProperty -Path "$KluczMenu\command" -Name '(default)' -Value $polecenie
+
+    # 2) "Otworz za pomoca" (wymaga CzytnikMD.exe - Windows pokazuje tam programy)
+    if (Test-Path $Exe) {
+        New-Item -Path "$KluczApp\shell\open\command" -Force | Out-Null
+        Set-ItemProperty -Path $KluczApp -Name 'FriendlyAppName' -Value 'Czytnik MD'
+        Set-ItemProperty -Path "$KluczApp\shell\open\command" -Name '(default)' -Value $polecenie
+        New-Item -Path "$KluczApp\DefaultIcon" -Force | Out-Null
+        Set-ItemProperty -Path "$KluczApp\DefaultIcon" -Name '(default)' -Value ('"' + $Ikona + '"')
+        New-Item -Path "$KluczApp\SupportedTypes" -Force | Out-Null
+        Set-ItemProperty -Path "$KluczApp\SupportedTypes" -Name '.md' -Value ''
+
+        New-Item -Path "$KluczProgId\shell\open\command" -Force | Out-Null
+        Set-ItemProperty -Path $KluczProgId -Name '(default)' -Value 'Plik Markdown'
+        Set-ItemProperty -Path "$KluczProgId\shell\open" -Name 'FriendlyAppName' -Value 'Czytnik MD'
+        Set-ItemProperty -Path "$KluczProgId\shell\open\command" -Name '(default)' -Value $polecenie
+        New-Item -Path "$KluczProgId\DefaultIcon" -Force | Out-Null
+        Set-ItemProperty -Path "$KluczProgId\DefaultIcon" -Name '(default)' -Value ('"' + $Ikona + '"')
+        New-Item -Path $KluczOpenWith -Force | Out-Null
+        New-ItemProperty -Path $KluczOpenWith -Name $ProgId -Value '' -PropertyType String -Force | Out-Null
+        Write-Host 'Dodano "Czytnik MD" do listy "Otworz za pomoca" dla plikow .md.'
+    }
+    Write-Host 'Dodano pozycje "Otworz w Czytniku MD" (Windows 11: Pokaz wiecej opcji albo Shift + prawy przycisk).'
+    Write-Host 'Zeby .md otwieraly sie w czytniku dwuklikiem: prawy przycisk na pliku .md > Otworz za pomoca >'
+    Write-Host 'Wybierz inna aplikacje > Czytnik MD > Zawsze.'
 }
 
 function Usun-Menu {
-    if (Test-Path $Klucz) {
-        Remove-Item -Path $Klucz -Recurse -Force
-        Write-Host 'Usunieto pozycje z menu prawego przycisku.'
-    } else {
-        Write-Host 'Pozycji w menu nie bylo - nic do usuniecia.'
+    foreach ($k in $KluczMenu, $KluczApp, $KluczProgId) {
+        if (Test-Path $k) { Remove-Item -Path $k -Recurse -Force }
     }
+    if (Test-Path $KluczOpenWith) {
+        Remove-ItemProperty -Path $KluczOpenWith -Name $ProgId -ErrorAction SilentlyContinue
+    }
+    Write-Host 'Usunieto czytnik z menu prawego przycisku i z "Otworz za pomoca".'
 }
 
 switch ($Akcja) {

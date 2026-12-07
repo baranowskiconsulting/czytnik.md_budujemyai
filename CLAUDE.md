@@ -7,9 +7,9 @@ Instrukcja dla Claude Code, gdy ktoś prosi o instalację albo zmiany w tym czyt
 1. Sprawdź Pythona: `py -3 --version` albo `python --version` (wymagany 3.10+). Jeśli `python` prowadzi do `...\WindowsApps\python.exe`, to atrapa ze Sklepu Microsoft — poproś o instalację z python.org z zaznaczonym „Add python.exe to PATH”. Instalator uruchamia użytkownik.
 2. Sprawdź przeglądarkę: Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`) albo Chrome.
 3. Uruchom testy: `python -m unittest discover -s testy` — mają przejść wszystkie.
-4. Poproś użytkownika, żeby **sam** kliknął dwukrotnie `Zainstaluj.cmd` (skrót na pulpicie + menu prawego przycisku). Jeśli działasz w aplikacji Claude desktop na Windows, Twoje zapisy do rejestru i `AppData` mogą trafić do kontenera aplikacji i być niewidoczne dla użytkownika — dlatego ten krok robi on.
+4. Poproś użytkownika, żeby **sam** kliknął dwukrotnie `Zainstaluj.cmd` (buduje `CzytnikMD.exe` z `narzedzia/CzytnikMD.cs`, tworzy skrót na pulpicie, dopisuje czytnik do „Otwórz za pomocą” i do menu prawego przycisku). Jeśli działasz w aplikacji Claude desktop na Windows, Twoje zapisy do rejestru i `AppData` mogą trafić do kontenera aplikacji i być niewidoczne dla użytkownika — dlatego ten krok robi on.
 5. Przy pierwszym uruchomieniu skrótu czytnik pyta o folder z notatkami. Zapisuje go w `ustawienia.json` (nie trafia do gita).
-6. Powiedz, gdzie jest pozycja menu w Windows 11: prawy przycisk na pliku `.md` → *Pokaż więcej opcji* → *Otwórz w Czytniku MD*.
+6. Powiedz, gdzie szukać: prawy przycisk na pliku `.md` → *Otwórz za pomocą* → *Czytnik MD* (albo *Pokaż więcej opcji* → *Otwórz w Czytniku MD*). Dwuklik: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
 
 ## Zasady przy zmianach
 

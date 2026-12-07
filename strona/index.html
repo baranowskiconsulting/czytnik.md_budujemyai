@@ -75,7 +75,7 @@
   <h2>Instalacja krok po kroku</h2>
   <ol class="kroki">
     <li>Pobierz repozytorium: <b>Code → Download ZIP</b> i rozpakuj, np. do <code>C:\dev\czytnik-md</code>. Nie trzymaj programu na Dysku Google ani OneDrive.</li>
-    <li>Kliknij dwukrotnie <code>Zainstaluj.cmd</code>. Okno pokaże dwie linie: skrót na pulpicie i pozycję w menu. Naciśnij dowolny klawisz, żeby je zamknąć.</li>
+    <li>Kliknij dwukrotnie <code>Zainstaluj.cmd</code>. Okno potwierdzi skrót na pulpicie, wpis w <i>Otwórz za pomocą</i> i pozycję w menu. Naciśnij dowolny klawisz, żeby je zamknąć. Jeśli Windows pokaże „System Windows ochronił ten komputer”, kliknij <i>Więcej informacji → Uruchom mimo to</i>.</li>
     <li>Uruchom skrót <b>Czytnik MD</b> z pulpitu. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).</li>
     <li>Gotowe. Wybierz plik z listy po prawej albo kliknij prawym przyciskiem plik <code>.md</code> w Eksploratorze.</li>
   </ol>
@@ -85,7 +85,8 @@
   <h3>Otwieranie plików</h3>
   <ul>
     <li><b>Lista po prawej</b> pokazuje pliki <code>.md</code> z Twojego folderu. Pole <i>Szukaj w plikach</i> (albo <kbd>Ctrl</kbd>+<kbd>F</kbd>) filtruje po nazwie i folderze, <kbd>Enter</kbd> otwiera pierwszy wynik.</li>
-    <li><b>Prawy przycisk</b> na pliku <code>.md</code> → <i>Pokaż więcej opcji</i> → <i>Otwórz w Czytniku MD</i>. Działa też z plikami spoza folderu notatek.</li>
+    <li><b>Prawy przycisk</b> na pliku <code>.md</code> → <i>Otwórz za pomocą</i> → <i>Czytnik MD</i>. Albo <i>Pokaż więcej opcji</i> → <i>Otwórz w Czytniku MD</i>. Działa też z plikami spoza folderu notatek.</li>
+    <li><b>Dwuklikiem:</b> prawy przycisk na pliku <code>.md</code> → <i>Otwórz za pomocą</i> → <i>Wybierz inną aplikację</i> → <i>Czytnik MD</i> → <i>Zawsze</i>. Od tej chwili każdy plik <code>.md</code> otwiera się w czytniku.</li>
     <li><b>Ikona folderu</b> u góry otwiera okno wyboru pliku z dysku.</li>
     <li>Linki <code>[[...]]</code> w tekście otwierają kolejne notatki. Czytnik pamięta, gdzie skończyłeś czytać w każdym pliku.</li>
   </ul>
@@ -128,7 +129,7 @@
   </table>
 
   <h2>Pułapki</h2>
-  <div class="uwaga"><b>Nie widzę „Otwórz w Czytniku MD” w menu.</b> W Windows 11 krótkie menu pokazuje tylko kilka pozycji. Kliknij <i>Pokaż więcej opcji</i> albo przytrzymaj <kbd>Shift</kbd> przy prawym kliknięciu.</div>
+  <div class="uwaga"><b>Nie widzę czytnika w menu.</b> Są dwa miejsca: <i>Otwórz za pomocą → Czytnik MD</i> oraz osobna pozycja <i>Otwórz w Czytniku MD</i>, którą Windows 11 chowa pod <i>Pokaż więcej opcji</i> (albo <kbd>Shift</kbd> + prawy przycisk). Jeśli w <i>Otwórz za pomocą</i> nie ma czytnika, wybierz <i>Wybierz inną aplikację</i> i przewiń listę.</div>
   <div class="uwaga"><b>„Nie znaleziono Pythona”.</b> Wpisanie <code>python</code> w systemie bez Pythona otwiera Sklep Microsoft — to tylko atrapa. Zainstaluj Pythona z python.org i uruchom <code>Zainstaluj.cmd</code> jeszcze raz.</div>
   <div class="uwaga"><b>Przeniosłem folder programu.</b> Skrót i menu wskazują starą ścieżkę. Uruchom <code>Zainstaluj.cmd</code> w nowym miejscu.</div>
   <div class="uwaga"><b>Notatki na Dysku Google.</b> Czytnik działa z folderami Dysku Google i OneDrive, ale pierwsze wczytanie listy plików może trwać kilka sekund. Plik dopowiedzeń synchronizuje się razem z notatkami, więc zobaczysz je też na drugim komputerze z czytnikiem.</div>
@@ -138,7 +139,8 @@
   <details><summary>Czy czytnik wysyła coś do internetu?</summary><p>Nie. Serwer działa tylko na Twoim komputerze (127.0.0.1), a biblioteka do Markdowna jest w repozytorium. Linki do stron internetowych otwierają się w nowym oknie dopiero po kliknięciu.</p></details>
   <details><summary>Czy może zepsuć mój plik .md?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik dopowiedzeń <code>*.dopowiedzenia.json</code>.</p></details>
   <details><summary>Jak zmienić folder z notatkami?</summary><p>Usuń plik <code>ustawienia.json</code> z folderu programu i uruchom skrót. Czytnik zapyta o folder od nowa.</p></details>
-  <details><summary>Jak usunąć czytnik?</summary><p>Uruchom <code>Usun z menu.cmd</code>, skasuj skrót z pulpitu i folder programu.</p></details>
+  <details><summary>Jak usunąć czytnik?</summary><p>Uruchom <code>Usun z menu.cmd</code> (zdejmuje też wpis z <i>Otwórz za pomocą</i>), skasuj skrót z pulpitu i folder programu. Jeśli czytnik był domyślnym programem dla <code>.md</code>, wybierz inny przez <i>Otwórz za pomocą → Zawsze</i>.</p></details>
+  <details><summary>Co to za plik CzytnikMD.exe?</summary><p>Mały program uruchamiający, który instalator buduje na Twoim komputerze z pliku <code>narzedzia/CzytnikMD.cs</code> (kompilatorem C# wbudowanym w Windows). Windows pokazuje w <i>Otwórz za pomocą</i> tylko programy .exe, dlatego jest potrzebny. Uruchamia Pythona z <code>czytnik.py</code> i niczego więcej nie robi.</p></details>
   <details><summary>Dlaczego podział linii z pliku znika?</summary><p>Tak jak w Markdownie: pojedynczy Enter nie zaczyna nowej linii. Jeśli piszesz scenariusz zdanie pod zdaniem, włącz w ustawieniach tekstu (<b>Aa</b>) opcję <i>Zachowaj podział linii z pliku</i>.</p></details>
   <details><summary>Czy działa na Macu?</summary><p>Serwer w Pythonie tak (<code>python3 czytnik.py</code> z Chrome w systemie), ale skrót, menu i okno aplikacji są przygotowane pod Windows.</p></details>
 

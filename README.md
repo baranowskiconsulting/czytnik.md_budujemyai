@@ -27,7 +27,7 @@ Instrukcja krok po kroku, pułapki i pytania: [`strona/index.html`](strona/index
 ## Szybki start
 
 1. Pobierz repozytorium (zielony przycisk **Code → Download ZIP** i rozpakuj, albo `git clone`), np. do `C:\dev\czytnik-md`.
-2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Powstanie skrót **„Czytnik MD”** na pulpicie i pozycja **„Otwórz w Czytniku MD”** w menu prawego przycisku na plikach `.md` (w Windows 11: *Pokaż więcej opcji*).
+2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Powstanie skrót **„Czytnik MD”** na pulpicie, a pliki `.md` dostaną w menu prawego przycisku **Otwórz za pomocą → Czytnik MD** oraz osobną pozycję **„Otwórz w Czytniku MD”** (w Windows 11 pod *Pokaż więcej opcji*). Żeby `.md` otwierały się w czytniku dwuklikiem: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
 3. Uruchom skrót. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).
 
 Bez instalacji też zadziała: `pythonw czytnik.py` albo `pythonw czytnik.py "C:\ścieżka\do\pliku.md"`.
@@ -66,10 +66,11 @@ Ustawienia lokalne (folder notatek) są w `ustawienia.json` obok `czytnik.py`. U
 czytnik.py               serwer + uruchamiacz okna
 web/                     interfejs (HTML, CSS, JS)
 web/vendor/              markdown-it 14.1.0 (MIT)
-narzedzia/windows.ps1    skrót na pulpicie i menu prawego przycisku
+narzedzia/windows.ps1    skrót, „Otwórz za pomocą” i menu prawego przycisku
+narzedzia/CzytnikMD.cs   mały program uruchamiający (kompilowany przy instalacji do CzytnikMD.exe)
 narzedzia/ikona.py       rysuje ikona.ico (wymaga Pillow)
 Zainstaluj.cmd           skrót + menu
-Dodaj do menu.cmd        tylko menu prawego przycisku
+Dodaj do menu.cmd        tylko „Otwórz za pomocą” i menu prawego przycisku
 Usun z menu.cmd          usuwa pozycję z menu
 przyklad/                przykładowy scenariusz z dopowiedzeniem
 testy/                   testy serwera: python -m unittest discover -s testy
