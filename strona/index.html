@@ -49,7 +49,7 @@
         </button>
         <a class="btn btn-drugi" href="#jak-dziala">Zobacz, jak działa</a>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.1.0</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.1.1</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
         <span class="chip">plik .md bez zmian</span>
@@ -133,7 +133,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><path d="M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.5 9.5 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></div>
         <h3>Niewidoczny w nagraniu</h3>
-        <p>Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu (LocalCam, OBS, Teams, Zoom). Ty widzisz scenariusz, widzowie nie.</p>
+        <p>Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu (np. OBS, Teams, Zoom). Ty widzisz scenariusz, widzowie nie.</p>
       </div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
@@ -182,7 +182,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         <h2>Czytasz scenariusz, a w nagraniu go nie ma</h2>
         <p class="lead">Kliknij <b>ikonę oka</b> w pasku czytnika. Okno zniknie z nagrania ekranu i z udostępniania na spotkaniu, a Ty dalej widzisz je normalnie.</p>
         <ul>
-          <li>Działa z <b>LocalCam</b>, <b>OBS</b>, Narzędziem Wycinanie i udostępnianiem ekranu w Teams, Zoom czy Google Meet.</li>
+          <li>Działa np. z <b>OBS</b>, Narzędziem Wycinanie i udostępnianiem ekranu w Teams, Zoom czy Google Meet.</li>
           <li>W nagraniu widać to, co jest pod oknem czytnika: Twoją prezentację, program albo pulpit.</li>
           <li>Przy włączonym oku w pasku czytnika świeci znacznik <b>„niewidoczne w nagraniu”</b>. Czytnik pamięta ustawienie przy kolejnym uruchomieniu i ukrywa okno, zanim pojawi się na ekranie.</li>
           <li>Ten sam mechanizm Windows (<code>WDA_EXCLUDEFROMCAPTURE</code>) ukrywa okna ustawień w programach do transmisji. Wymaga Windows 10 w wersji 2004 lub nowszej albo Windows 11.</li>
@@ -194,7 +194,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
           <div class="pulpit"><div class="slajd"><i></i><i></i><i></i></div><div class="okno-czytnika"><span></span><span></span><span></span><span></span><b>oko włączone</b></div></div>
         </div>
         <div class="monitorek">
-          <p class="etykieta">W nagraniu (LocalCam, OBS)</p>
+          <p class="etykieta">W nagraniu (np. OBS)</p>
           <div class="pulpit"><div class="slajd"><i></i><i></i><i></i></div></div>
         </div>
       </div>
@@ -298,7 +298,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
       <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
       <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta, a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
-      <details><summary>Jak ukryć czytnik przed nagrywaniem ekranu?</summary><p>Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań LocalCam i OBS, ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie.</p></details>
+      <details><summary>Jak ukryć czytnik przed nagrywaniem ekranu?</summary><p>Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań (np. w OBS), ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie.</p></details>
       <details><summary>Nie widzę ikony oka.</summary><p>Oko działa tylko we własnym oknie czytnika (wersja 1.1, skrót „Czytnik MD”). Jeśli w systemie brakuje składnika Microsoft Edge WebView2, czytnik otwiera się awaryjnie w oknie Edge lub Chrome i tam ukrywanie nie jest możliwe. Uruchom ponownie <code>Zainstaluj.cmd</code> z nowej paczki.</p></details>
       <details><summary>Czy jest wersja na telefon albo Maca?</summary><p>Na razie nie. Czytnik jest przygotowany pod Windows 10 i 11. Na telefonie możesz wysłać sobie link do tej strony i pobrać czytnik na komputerze.</p></details>
       <details><summary>Windows pokazuje „System Windows ochronił ten komputer”.</summary><p>Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania.</p></details>
@@ -316,7 +316,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
       Pobierz na komputer
     </button>
-    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.1.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.1.1</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">

@@ -987,7 +987,7 @@
     $("btn-oko").classList.toggle("aktywne", wlaczone);
     $("btn-oko").title = wlaczone
       ? "Okno niewidoczne w nagraniu (kliknij, żeby pokazać)"
-      : "Ukryj okno przed nagrywaniem ekranu (LocalCam, OBS)";
+      : "Ukryj okno przed nagrywaniem ekranu (np. OBS)";
     $("znacznik-ukrycia").hidden = !wlaczone;
     if (poprzedni === null || poprzedni === stan) return;
     if (stan === "ukryte") toast("Okno niewidoczne w nagraniu — Ty widzisz je normalnie");
