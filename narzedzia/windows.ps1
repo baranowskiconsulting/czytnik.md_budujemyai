@@ -134,9 +134,21 @@ function Usun-Menu {
     Write-Host 'Usunieto czytnik z menu prawego przycisku i z "Otworz za pomoca".'
 }
 
-switch ($Akcja) {
-    'skrot' { Utworz-Skrot }
-    'menu' { Dodaj-Menu }
-    'usun-menu' { Usun-Menu }
-    'wszystko' { Utworz-Skrot; Dodaj-Menu }
+# Zapis przebiegu do instalacja.log (pomaga, gdy cos nie wyjdzie: mozna go pokazac Claude).
+$Log = Join-Path $Folder 'instalacja.log'
+try { Start-Transcript -Path $Log -Force | Out-Null } catch {}
+try {
+    Write-Host ("Czytnik MD, akcja: $Akcja, " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
+    switch ($Akcja) {
+        'skrot' { Utworz-Skrot }
+        'menu' { Dodaj-Menu }
+        'usun-menu' { Usun-Menu }
+        'wszystko' { Utworz-Skrot; Dodaj-Menu }
+    }
+    Write-Host 'GOTOWE.'
+} catch {
+    Write-Host ('BLAD: ' + $_.Exception.Message)
+    exit 1
+} finally {
+    try { Stop-Transcript | Out-Null } catch {}
 }
