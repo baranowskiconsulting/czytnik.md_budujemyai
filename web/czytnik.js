@@ -400,12 +400,12 @@
       poz.className = "spis-poz";
       poz.dataset.poziom = h.tagName.slice(1);
       poz.title = h.textContent;
-      poz.innerHTML = '<span class="kreska"></span><span class="napis"></span>';
-      poz.querySelector(".napis").textContent = h.textContent;
+      poz.textContent = h.textContent;
       poz.addEventListener("click", () => przewinDo(h));
       lista.appendChild(poz);
       S.naglowki.push({ h, poz });
     }
+    if (!S.naglowki.length) lista.innerHTML = '<div class="spis-pusto">Ten plik nie ma nagłówków.</div>';
     zaznaczBiezacyNaglowek();
   }
 
@@ -421,6 +421,11 @@
     let biez = null;
     for (const n of S.naglowki) { if (n.h.getBoundingClientRect().top <= gora) biez = n; else break; }
     for (const n of S.naglowki) n.poz.classList.toggle("biezacy", n === biez);
+    if (biez && biez !== S.biezacyNaglowek) {
+      S.biezacyNaglowek = biez;
+      const lista = $("spis-lista"), r = biez.poz.getBoundingClientRect(), rl = lista.getBoundingClientRect();
+      if (r.top < rl.top || r.bottom > rl.bottom) lista.scrollTop += r.top - rl.top - rl.height / 3;
+    }
   }
 
   // ------------------------------------------------------------------ drzewo plików
