@@ -29,6 +29,9 @@
       <button class="ikona" id="btn-otworz" title="Otwórz plik z dysku">
         <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       </button>
+      <button class="ikona" id="btn-zapisz" title="Zapisz jako: .md z dopowiedzeniami albo PDF (Ctrl+S)">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+      </button>
       <button class="ikona" id="btn-ustawienia" title="Tekst: rozmiar, szerokość, łamanie linii">
         <svg viewBox="0 0 24 24"><path d="M4 19 9 5l5 14M5.8 14h6.4M15 19l3-8 3 8M15.9 16.5h4.2"/></svg>
       </button>
@@ -70,6 +73,9 @@
       <button class="male" id="btn-szybciej" title="Szybciej (↑)">+</button>
       <span class="wartosc" id="wartosc">6</span>
     </div>
+    <button class="dopisz dotyk" id="btn-dopisz" title="Nowe dopowiedzenie w miejscu czytania (N)">
+      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>
+    </button>
     <span class="info" id="info-tempo" title="Szacunek na podstawie liczby słów w pliku"></span>
     <span class="info" id="info-czas"></span>
   </div>
@@ -99,9 +105,18 @@
   <label class="wiersz"><span>Linia czytania podczas przewijania</span><input type="checkbox" id="chk-linia"></label>
 </div>
 
+<div class="okienko zapis" id="okno-zapisz" hidden>
+  <h3>Zapisz jako</h3>
+  <label class="pole"><span>Nazwa</span><input id="zapisz-nazwa" type="text" spellcheck="false" autocomplete="off"></label>
+  <div class="wiersz"><span>Format</span>
+    <div class="grupa" id="zapisz-format"><button data-f="md">.md z dopowiedzeniami</button><button data-f="pdf">PDF</button></div></div>
+  <p class="podp" id="zapisz-opis"></p>
+  <div class="dol"><button class="przycisk glowny" id="zapisz-ok">Zapisz</button></div>
+</div>
+
 <div class="okienko pomoc" id="okno-pomoc" hidden>
-  <h3>Skróty klawiszowe</h3>
-  <dl>
+  <h3 class="pomoc-klawisze">Skróty klawiszowe</h3>
+  <dl class="pomoc-klawisze">
     <dt>Spacja</dt><dd>start / stop przewijania</dd>
     <dt>↑ ↓</dt><dd>szybciej / wolniej</dd>
     <dt>→ ←</dt><dd>szybciej / wolniej w trakcie przewijania</dd>
@@ -115,8 +130,20 @@
     <dt>ikona oka</dt><dd>ukryj okno przed nagrywaniem ekranu (np. OBS) — Ty widzisz je dalej</dd>
     <dt>Home / End</dt><dd>początek / koniec</dd>
     <dt>Ctrl+F</dt><dd>szukaj w plikach</dd>
+    <dt>Ctrl+S</dt><dd>zapisz jako: nowy .md z dopowiedzeniami albo PDF</dd>
   </dl>
-  <p>Dopowiedzenie dodasz też przyciskiem <b>+</b>, który pojawia się po najechaniu myszą między akapity. Zapisuje się w pliku <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok pliku .md — sam plik .md się nie zmienia.</p>
+  <h3 class="pomoc-dotyk">Jak używać na telefonie</h3>
+  <dl class="pomoc-dotyk">
+    <dt>▶</dt><dd>start / stop przewijania (ekran nie gaśnie, gdy tekst się przesuwa)</dd>
+    <dt>− +</dt><dd>wolniej / szybciej, także w trakcie przewijania; suwak między nimi</dd>
+    <dt>ołówek</dt><dd>nowe dopowiedzenie w miejscu czytania; „Dodaj obrazek” bierze zdjęcie z galerii albo aparatu</dd>
+    <dt>ikony u góry</dt><dd>spis treści, pliki z wyszukiwarką, otwieranie (folder albo plik), tekst, motyw</dd>
+    <dt>stuknięcie obok</dt><dd>chowa wysunięty spis albo listę plików</dd>
+    <dt>strzałka w dół</dt><dd>zapisz jako: nowy .md z dopowiedzeniami albo PDF (przez Drukuj → Zapisz jako PDF)</dd>
+    <dt>obrazek</dt><dd>stuknij, żeby powiększyć</dd>
+    <dt>Udostępnij</dt><dd>w innej aplikacji (Pliki, Dysk, Obsidian) wybierz „Czytnik MD”, a plik otworzy się tutaj</dd>
+  </dl>
+  <p class="pomoc-klawisze">Dopowiedzenie dodasz też przyciskiem <b>+</b>, który pojawia się po najechaniu myszą między akapity. Zapisuje się w pliku <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok pliku .md — sam plik .md się nie zmienia.</p>
 </div>
 
 <div class="podglad" id="podglad" hidden><img id="podglad-img" alt=""></div>

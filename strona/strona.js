@@ -1,5 +1,5 @@
-/* Czytnik MD — strona: przełącznik motywu i okno pobierania (dwie zgody → pobranie).
-   Zaznaczenie zgód nie jest nigdzie zapisywane ani wysyłane. */
+/* Czytnik MD — strona: przełącznik motywu i okno pobierania (dwie zgody → pobranie na komputer
+   albo instalacja na Androidzie). Zaznaczenie zgód nie jest nigdzie zapisywane ani wysyłane. */
 "use strict";
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -23,18 +23,41 @@
   const zgodaRegulamin = $("#zgoda-regulamin");
   const zgodaPolityka = $("#zgoda-polityka");
   const pobierz = $("#btn-pobierz-plik");
+  const zainstaluj = $("#btn-zainstaluj-telefon");
   const naKomputer = $("#na-komputer");
+  const naAndroida = $("#na-androida");
   const naTelefon = $("#na-telefon");
-  const telefon = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  const android = /Android/i.test(navigator.userAgent);
+  const telefon = android || /iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+  // Android: na pierwszym miejscu instalacja na telefonie, pobieranie na komputer jako drugi przycisk
+  if (android) {
+    for (const t of document.querySelectorAll("[data-telefon]")) {
+      const p = t.parentElement.querySelector("[data-pobierz]");
+      if (!p || p.parentElement !== t.parentElement) continue;
+      t.classList.replace("btn-drugi", "btn-glowny");
+      p.classList.replace("btn-glowny", "btn-drugi");
+      t.parentElement.insertBefore(t, p);
+    }
+  }
+
+  function odblokuj(el, ok) {
+    el.setAttribute("aria-disabled", ok ? "false" : "true");
+    el.tabIndex = ok ? 0 : -1;
+  }
 
   function odswiez() {
     const ok = zgodaRegulamin.checked && zgodaPolityka.checked;
-    pobierz.setAttribute("aria-disabled", ok ? "false" : "true");
-    pobierz.tabIndex = ok ? 0 : -1;
-    naTelefon.hidden = !(telefon && ok);
+    odblokuj(pobierz, ok);
+    odblokuj(zainstaluj, ok);
     naKomputer.hidden = telefon;
+    naAndroida.hidden = !android;
+    naTelefon.hidden = !(telefon && !android && ok);
+    $("#telefon-z-komputera").hidden = telefon;
+    $("#plik-info").hidden = telefon;
     $("#podpowiedz-zgody").hidden = ok;
+    $("#podpowiedz-android").hidden = !(android && ok);
   }
 
   function otworz() {
@@ -44,7 +67,7 @@
     if (typeof okno.showModal === "function") okno.showModal(); else okno.setAttribute("open", "");
   }
 
-  for (const b of document.querySelectorAll("[data-pobierz]")) b.addEventListener("click", otworz);
+  for (const b of document.querySelectorAll("[data-pobierz], [data-telefon]")) b.addEventListener("click", otworz);
   zgodaRegulamin.addEventListener("change", odswiez);
   zgodaPolityka.addEventListener("change", odswiez);
   $("#btn-zamknij").addEventListener("click", () => okno.close());
@@ -53,6 +76,16 @@
   pobierz.addEventListener("click", (e) => {
     if (pobierz.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
     setTimeout(() => okno.close(), 400);
+  });
+  zainstaluj.addEventListener("click", (e) => {
+    if (zainstaluj.getAttribute("aria-disabled") === "true") e.preventDefault();
+  });
+
+  $("#btn-link-telefon").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin + "/");
+      $("#btn-link-telefon").textContent = "Skopiowano link";
+    } catch (e) { $("#btn-link-telefon").textContent = location.host; }
   });
 
   $("#btn-wyslij-link").addEventListener("click", async () => {

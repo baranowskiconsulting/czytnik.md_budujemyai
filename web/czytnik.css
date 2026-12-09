@@ -389,3 +389,130 @@ body.gra .graj .ik-pauza { display: block; }
   color: rgb(var(--dop)); background: rgba(var(--dop), .14); border: 1px solid rgba(var(--dop), .35); white-space: nowrap;
 }
 :root:not([data-motyw="jasny"]) .znacznik-ukrycia { filter: brightness(1.2); }
+
+/* ------------------------------------------------------------------ telefon i tablet (dotyk)
+   Ten sam warunek co TELEFON w czytnik.js. Komputer (mysz) wygląda jak dotąd. */
+.dotyk { display: none; }
+.pomoc-dotyk { display: none !important; }
+.dopisz { width: 38px; height: 38px; border-radius: 50%; place-items: center; color: rgb(var(--dop)); background: rgba(var(--dop), .14); }
+.dopisz svg { width: 19px; height: 19px; }
+:root:not([data-motyw="jasny"]) .dopisz { filter: brightness(1.2); }
+
+@media (pointer: coarse) and (max-width: 1024px) {
+  .dotyk { display: grid; }
+  .pomoc-klawisze { display: none !important; }
+  .pomoc h3.pomoc-dotyk { display: block !important; }
+  .pomoc dl.pomoc-dotyk { display: grid !important; }
+
+  /* góra: jeden rząd z nazwą pliku i większymi przyciskami */
+  .karty { display: none; }
+  .okruszki-rzad { height: 50px; padding: 0 4px 0 12px; border-top: 0; background: var(--tlo-gora); }
+  .okruszki { font-size: 14px; }
+  .ikona { width: 40px; height: 40px; border-radius: 8px; }
+  .ikona svg { width: 20px; height: 20px; }
+  .sep-ikon { margin: 0 2px; }
+  .uklad { position: relative; height: calc(100% - 51px); }
+
+  /* spis i pliki: wysuwane nad tekstem, stuknięcie obok chowa */
+  body .spis, body .drzewo {
+    display: none; position: absolute; top: 0; bottom: 0; z-index: 25; width: min(86vw, 380px); box-shadow: var(--cien);
+  }
+  .spis { left: 0; }
+  .drzewo { right: 0; }
+  body[data-wysuniety="spis"] .spis, body[data-wysuniety="drzewo"] .drzewo { display: flex; }
+  body[data-wysuniety] .uklad::after { content: ""; position: absolute; inset: 0; z-index: 24; background: rgba(0, 0, 0, .38); }
+  .zwin { width: 40px; height: 40px; font-size: 22px; }
+  .spis-poz { padding: 9px 12px; font-size: 14px; }
+  .wezel { min-height: 42px; font-size: 14px; }
+  .filtr { height: 42px; }
+  .filtr input, .dop-edytor textarea { font-size: 16px; } /* 16 px: Chrome nie powiększa strony przy pisaniu */
+
+  /* treść */
+  .tresc { padding: 22px 18px 55vh; }
+  .szczelina .strefa { display: none; } /* „+” między akapitami działa myszą; na telefonie jest ołówek w pasku */
+  .dop-akcje { opacity: 1; }
+  .dop-akcje button { padding: 6px 12px; font-size: 13px; }
+  .dop-dol { flex-wrap: wrap; }
+  .dop-dol .podp { display: none; }
+  .przycisk { padding: 9px 14px; }
+  .wlasciwosci { grid-template-columns: 92px 1fr; }
+
+  /* pasek przewijania pod kciukiem */
+  .pasek { bottom: calc(14px + env(safe-area-inset-bottom)); gap: 10px; padding: 6px 8px 6px 6px; }
+  .graj { width: 46px; height: 46px; }
+  .graj svg { width: 20px; height: 20px; }
+  .predkosc { gap: 4px; }
+  .predkosc .male { width: 38px; height: 38px; font-size: 22px; }
+  .predkosc input { width: 92px; }
+  body.gra.spokoj .pasek { opacity: .4; }
+
+  /* okienka na całą szerokość */
+  .okienko { top: 56px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 72px); overflow-y: auto; font-size: 14px; }
+  .okienko .wiersz { flex-wrap: wrap; row-gap: 6px; padding: 4px 0; }
+  .okienko .grupa { flex-wrap: wrap; }
+  .okienko .grupa button { padding: 8px 12px; }
+  .okienko input[type="checkbox"] { width: 22px; height: 22px; }
+  .pomoc dl { grid-template-columns: 104px 1fr; gap: 9px 10px; }
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); }
+}
+@media (pointer: coarse) and (max-width: 420px) {
+  .predkosc input { width: 70px; }
+}
+
+/* aplikacja na telefon (web/telefon/telefon.js): powitanie, okno „Otwórz”, prośba o dostęp, instalacja */
+.powitanie { margin-top: 6vh; }
+.powitanie h2 { margin: 0 0 .4em; font-size: 1.5em; color: var(--tekst-mocny); }
+.powitanie p { margin: 0; color: var(--tekst-slaby); }
+.opcje { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.opcje .przycisk { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px; border-radius: 10px; text-align: left; font-size: 15px; }
+.opcje .przycisk b { font-weight: 650; }
+.opcje .przycisk span { font-size: 13px; opacity: .82; line-height: 1.35; }
+.opcje .przycisk span:empty { display: none; }
+.opcje .podp, .otwieranie .podp { margin: 4px 2px 0; color: var(--tekst-slaby); font-size: 13px; line-height: 1.45; }
+.otwieranie h3 { margin: 2px 0 4px; font-size: 14px; color: var(--tekst-mocny); }
+.otwieranie .opcje { margin-top: 10px; }
+.prosba-dostepu {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 35; max-width: calc(100vw - 24px);
+  padding: 10px 16px; border-radius: 999px; background: rgb(var(--dop)); color: #fff; font-weight: 600; box-shadow: var(--cien);
+}
+.zainstaluj { height: 32px; margin-right: 6px; padding: 0 14px; border-radius: 999px; background: rgb(var(--dop)); color: #fff; font-size: 13px; font-weight: 650; }
+
+/* ramka [!dopowiedzenie] — dopowiedzenia wplecione do pliku przez „Zapisz jako .md” */
+.callout[data-typ="dopowiedzenie"] { --c: var(--dop); }
+
+/* okienko „Zapisz jako” */
+.zapis { width: 380px; }
+.zapis h3 { margin: 2px 0 10px; font-size: 14px; color: var(--tekst-mocny); }
+.zapis .pole { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
+.zapis .pole span { color: var(--tekst-slaby); font-size: 12px; }
+.zapis .pole input {
+  height: 34px; padding: 0 10px; border: 1px solid var(--ramka-mocna); border-radius: 7px; outline: none;
+  background: var(--tlo); color: var(--tekst-mocny); font: inherit;
+}
+.zapis .pole input:focus { border-color: rgba(var(--dop), .8); box-shadow: 0 0 0 3px rgba(var(--dop), .18); }
+.zapis .podp { margin: 6px 0 10px; color: var(--tekst-slaby); line-height: 1.45; }
+.zapis .dol { display: flex; justify-content: flex-end; }
+@media (pointer: coarse) and (max-width: 1024px) {
+  .zapis { width: auto; }
+  .zapis .pole input { height: 44px; font-size: 16px; }
+  .ikona { width: 36px; }
+}
+
+/* ------------------------------------------------------------------ PDF (drukowanie)
+   Sam dokument z dopowiedzeniami i obrazkami, w motywie czytnika; bez pasków, paneli i przycisków. */
+@media print {
+  @page { margin: 12mm 0; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { height: auto !important; overflow: visible !important; background: var(--tlo) !important; }
+  .gora, .spis, .drzewo, .pasek, .okienko, .toast, .linia-czytania, .postep, .podglad, .szczelina,
+  .dop-akcje, .dop-edytor, .prosba-dostepu, .nieprzypiete .wyjasnienie, .powitanie .opcje { display: none !important; }
+  .uklad { display: block !important; height: auto !important; }
+  .srodek { container-type: normal; }
+  .przewijak { height: auto !important; overflow: visible !important; }
+  .tresc { max-width: 900px; padding: 0 16mm !important; }
+  .blok, .dopowiedzenie, .callout, .tresc img, .tresc tr, .tresc pre, .wlasciwosci { break-inside: avoid; }
+  .tresc h1, .tresc h2, .tresc h3, .tresc h4 { break-after: avoid; }
+  .callout.zwiniety .callout-tresc { display: block !important; }
+  .tresc img { max-height: 230mm; cursor: default; }
+  .tresc a { text-decoration: none; }
+}

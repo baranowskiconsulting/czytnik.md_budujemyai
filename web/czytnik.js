@@ -7,6 +7,8 @@
   const $ = (id) => document.getElementById(id);
   const q = encodeURIComponent;
   const LINIA_CZYTANIA = 0.33; // miejsce czytania: 1/3 wysokości okna
+  // Telefon / tablet: panele wysuwane zamiast stałych kolumn (ten sam warunek co w czytnik.css).
+  const TELEFON = window.matchMedia("(pointer: coarse) and (max-width: 1024px)");
 
   // ------------------------------------------------------------------ pamięć ustawień
   const LS = {
@@ -52,7 +54,7 @@
   }
 
   const folderBiezacy = () => (S.sciezka && S.sciezka.includes("/") ? S.sciezka.slice(0, S.sciezka.lastIndexOf("/") + 1) : "");
-  const urlZasobu = (nazwa) => "/api/zasob?nazwa=" + q(nazwa) + "&obok=" + q(S.sciezka || "");
+  const urlZasobu = (nazwa) => "api/zasob?nazwa=" + q(nazwa) + "&obok=" + q(S.sciezka || "");
 
   // ------------------------------------------------------------------ Markdown + dodatki Obsidiana
   const md = window.markdownit({ html: true, linkify: true, breaks: LS.get("linie", false) });
@@ -147,6 +149,7 @@
   }
 
   const IKONY_CALLOUT = {
+    dopowiedzenie: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.2 1 2.1h5c0-.9.4-1.7 1-2.1A6 6 0 0 0 12 3z"/>',
     warning: '<path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
@@ -272,8 +275,11 @@
       do { poziom += tokeny[i].nesting; i++; } while (i < tokeny.length && poziom > 0);
       const pierwszy = tokeny[start];
       const zr = pierwszy.map ? linie.slice(pierwszy.map[0], pierwszy.map[1]).join("\n") : "";
-      czesci.push({ html: md.renderer.render(tokeny.slice(start, i), md.options, env), zrodlo: zr, typ: pierwszy.type, tag: pierwszy.tag });
+      const koniec = pierwszy.map ? pierwszy.map[1] : (czesci.length ? czesci[czesci.length - 1].koniec : 0);
+      czesci.push({ html: md.renderer.render(tokeny.slice(start, i), md.options, env), zrodlo: zr, typ: pierwszy.type, tag: pierwszy.tag, koniec });
     }
+    S.zrodloRender = zrodlo;
+    S.konce = czesci.map((c) => c.koniec);
     let html = htmlWlasciwosci(fm) + htmlSzczeliny(-1);
     czesci.forEach((c, k) => {
       const klasa = c.typ === "heading_open" ? " nagl-" + c.tag.slice(1) : "";
@@ -401,7 +407,7 @@
       poz.dataset.poziom = h.tagName.slice(1);
       poz.title = h.textContent;
       poz.textContent = h.textContent;
-      poz.addEventListener("click", () => przewinDo(h));
+      poz.addEventListener("click", () => { przewinDo(h); if (TELEFON.matches) wysun(null); });
       lista.appendChild(poz);
       S.naglowki.push({ h, poz });
     }
@@ -498,7 +504,7 @@
     el.innerHTML = IK_PLIK + '<span class="nazwa"></span>' + (zFolderem ? '<span class="folder-w"></span>' : "");
     el.querySelector(".nazwa").textContent = nazwa;
     if (zFolderem) el.querySelector(".folder-w").textContent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
-    el.addEventListener("click", () => idzDo(p));
+    el.addEventListener("click", () => { idzDo(p); if (TELEFON.matches) wysun(null); });
     return el;
   }
 
@@ -510,7 +516,7 @@
 
   async function wczytajDrzewo(odswiez) {
     try {
-      const d = await api("/api/drzewo" + (odswiez ? "?odswiez=1" : ""));
+      const d = await api("api/drzewo" + (odswiez ? "?odswiez=1" : ""));
       S.pliki = d.pliki;
       S.vault = d.vault;
       zbudujDrzewo();
@@ -542,7 +548,7 @@
     stop();
     let dane;
     try {
-      dane = await api("/api/plik?sciezka=" + q(sciezka));
+      dane = await api("api/plik?sciezka=" + q(sciezka));
     } catch (e) {
       toast(e.status === 404 ? "Nie ma takiego pliku: " + sciezka : "Nie udało się otworzyć: " + e.message, true);
       return;
@@ -550,13 +556,14 @@
     S.sciezka = dane.sciezka;
     S.dane = dane;
     S.mtime = dane.mtime;
-    try { S.dop = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka))); }
+    try { S.dop = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka))); }
     catch (e) { S.dop = normalizujDop({}); toast("Nie udało się wczytać dopowiedzeń: " + e.message, true); }
     LS.set("ostatni", S.sciezka);
     $("tytul-karty").textContent = dane.nazwa;
     $("karta").title = dane.sciezka;
     document.title = dane.nazwa + " — Czytnik MD";
-    $("okruszki").innerHTML = dane.czesci.map((c, i) => (i === dane.czesci.length - 1 ? "<b>" + esc(c) + "</b>" : esc(c))).join('<span class="sep">\\</span>');
+    const czesci = TELEFON.matches ? dane.czesci.slice(-1) : dane.czesci; // telefon: tylko nazwa pliku
+    $("okruszki").innerHTML = czesci.map((c, i) => (i === czesci.length - 1 ? "<b>" + esc(c) + "</b>" : esc(c))).join('<span class="sep">\\</span>');
     S.bloki = [];
     $("przewijak").scrollTop = 0;
     renderuj();
@@ -584,12 +591,12 @@
 
   // obserwowanie zmian na dysku (np. Claude poprawił scenariusz)
   async function sprawdzZmiany() {
-    if (!S.sciezka) { api("/api/ping").catch(() => {}); return; }
+    if (!S.sciezka) { api("api/ping").catch(() => {}); return; }
     let st;
-    try { st = await api("/api/stan?sciezka=" + q(S.sciezka)); } catch (e) { return; }
+    try { st = await api("api/stan?sciezka=" + q(S.sciezka)); } catch (e) { return; }
     if (st.mtime && st.mtime !== S.mtime) {
       try {
-        const dane = await api("/api/plik?sciezka=" + q(S.sciezka));
+        const dane = await api("api/plik?sciezka=" + q(S.sciezka));
         S.dane = dane;
         S.mtime = dane.mtime;
         renderuj();
@@ -597,7 +604,7 @@
       } catch (e) { /* spróbujemy za chwilę */ }
     }
     if (st.mtimeDopowiedzen !== S.dop.mtime && !S.edytor) {
-      try { S.dop = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka))); wstawDopowiedzenia(); } catch (e) { /* później */ }
+      try { S.dop = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka))); wstawDopowiedzenia(); } catch (e) { /* później */ }
     }
   }
 
@@ -672,9 +679,9 @@
   }
 
   async function zmienDopowiedzenia(zmiana) {
-    const swieze = normalizujDop(await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka)));
+    const swieze = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka)));
     zmiana(swieze);
-    const odp = await api("/api/dopowiedzenia?sciezka=" + q(S.sciezka), {
+    const odp = await api("api/dopowiedzenia?sciezka=" + q(S.sciezka), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(swieze),
@@ -956,9 +963,18 @@
   }
 
   function przelaczPanel(klasa, przycisk) {
+    if (TELEFON.matches) { wysun(klasa === "bez-spisu" ? "spis" : "drzewo"); return; }
     const ukryty = document.body.classList.toggle(klasa);
     LS.set(klasa, ukryty);
     $(przycisk).classList.toggle("wlaczony", !ukryty);
+  }
+
+  // Na telefonie spis i pliki wysuwają się nad tekstem (jeden naraz) i nie są zapamiętywane.
+  function wysun(ktory) {
+    const nowy = ktory && document.body.dataset.wysuniety !== ktory ? ktory : "";
+    if (nowy) document.body.dataset.wysuniety = nowy; else delete document.body.dataset.wysuniety;
+    $("btn-spis").classList.toggle("wlaczony", nowy === "spis");
+    $("btn-drzewo").classList.toggle("wlaczony", nowy === "drzewo");
   }
 
   // Klawisze E / R: w trybie skupienia panel ma się pokazać (wyjście ze skupienia), poza nim przełączyć.
@@ -967,6 +983,143 @@
       document.body.classList.remove("skupienie");
       if (document.body.classList.contains(klasa)) przelaczPanel(klasa, przycisk);
     } else przelaczPanel(klasa, przycisk);
+  }
+
+  // ------------------------------------------------------------------ zapisz jako (.md z dopowiedzeniami albo PDF)
+  // .md: tekst źródłowy (z frontmatterem) + każde dopowiedzenie jako ramka [!dopowiedzenie] za swoim akapitem,
+  // obrazki w środku pliku (data:). Nieprzypięte na końcu. Oryginał i .dopowiedzenia.json zostają bez zmian.
+  function ramkaDopowiedzenia(d) {
+    const l = ["> [!dopowiedzenie] Dopowiedzenie"];
+    for (const w of String(d.tekst || "").replace(/\r\n/g, "\n").split("\n")) l.push(w ? "> " + w : ">");
+    for (const id of d.obrazy || []) {
+      if (!S.dop.obrazy[id]) continue;
+      l.push(">", "> ![obrazek z dopowiedzenia](" + S.dop.obrazy[id] + ")");
+    }
+    return l.join("\n");
+  }
+
+  function zlozMarkdown() {
+    const tekst = S.dane.tekst.replace(/\r\n/g, "\n");
+    const { cialo } = rozdzielFrontmatter(tekst);
+    const naglowek = tekst.slice(0, tekst.length - cialo.length);
+    const linie = S.zrodloRender.split("\n");
+    const pod = new Map(), nieprzypiete = [];
+    const posortowane = [...S.dop.dopowiedzenia].sort((a, b) => String(a.utworzono || "").localeCompare(String(b.utworzono || "")));
+    for (const d of posortowane) {
+      const k = przypnij(d);
+      if (k === null) nieprzypiete.push(d);
+      else { if (!pod.has(k)) pod.set(k, []); pod.get(k).push(d); }
+    }
+    const ramki = (lista) => lista.map(ramkaDopowiedzenia).join("\n\n");
+    let wynik = naglowek, poprzedni = 0, poRamce = false;
+    if (pod.has(-1)) { wynik += (naglowek ? "\n" : "") + ramki(pod.get(-1)) + "\n\n"; poRamce = true; }
+    S.konce.forEach((koniec, k) => {
+      if (!pod.has(k) || koniec <= poprzedni) return;
+      let kawalek = linie.slice(poprzedni, koniec).join("\n").replace(/\n+$/, "");
+      if (poRamce) kawalek = kawalek.replace(/^\n+/, "");
+      wynik += kawalek + "\n\n" + ramki(pod.get(k)) + "\n\n";
+      poprzedni = koniec;
+      poRamce = true;
+    });
+    let reszta = linie.slice(poprzedni).join("\n");
+    if (poRamce) reszta = reszta.replace(/^\n+/, "");
+    wynik += reszta;
+    if (nieprzypiete.length) wynik = wynik.replace(/\n*$/, "\n\n") + "## Nieprzypięte dopowiedzenia\n\n" + ramki(nieprzypiete) + "\n";
+    return wynik;
+  }
+
+  const bezpiecznaNazwa = (n) => String(n || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/\.(md|pdf)$/i, "").slice(0, 150);
+  let formatZapisu = LS.get("formatZapisu", "md");
+
+  function pokazZapis() {
+    if (!S.dane) { toast("Najpierw otwórz plik", true); return; }
+    const o = $("okno-zapisz");
+    if (o.hidden) {
+      $("zapisz-nazwa").value = / \(z dopowiedzeniami\)$/.test(S.dane.nazwa) ? S.dane.nazwa : S.dane.nazwa + " (z dopowiedzeniami)";
+      ustawFormat(formatZapisu);
+    }
+    przelaczOkienko("okno-zapisz");
+    if (!o.hidden && !TELEFON.matches) { $("zapisz-nazwa").focus(); $("zapisz-nazwa").select(); }
+  }
+
+  function ustawFormat(f) {
+    formatZapisu = f === "pdf" ? "pdf" : "md";
+    LS.set("formatZapisu", formatZapisu);
+    for (const b of $("zapisz-format").children) b.classList.toggle("wybrany", b.dataset.f === formatZapisu);
+    $("zapisz-opis").textContent = formatZapisu === "md"
+      ? "Nowy plik .md: treść z dopowiedzeniami w ramkach, obrazki w środku pliku. Oryginał i jego dopowiedzenia zostają bez zmian."
+      : "PDF z tekstem, dopowiedzeniami i obrazkami, w obecnym motywie." + (OKNO ? "" : " Otworzy się okno drukowania — wybierz „Zapisz jako PDF”.");
+  }
+
+  function pobierzPlik(nazwa, tresc, typ) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([tresc], { type: typ }));
+    a.download = nazwa;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  async function zapiszMd(nazwa, nadpisz) {
+    const tresc = zlozMarkdown();
+    let odp;
+    try {
+      odp = await api("api/zapisz-jako" + (nadpisz ? "?nadpisz=1" : ""), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nazwa: nazwa + ".md", tresc, obok: S.sciezka }),
+      });
+    } catch (e) {
+      if (e.status === 409 && e.dane && e.dane.istnieje) {
+        if (confirm("Plik „" + nazwa + ".md” już jest. Nadpisać go?")) return zapiszMd(nazwa, true);
+        return;
+      }
+      toast("Nie udało się zapisać: " + e.message, true);
+      return;
+    }
+    if (odp.pobierz) pobierzPlik(nazwa + ".md", tresc, "text/markdown");
+    if (odp.anulowano) return;
+    toast(odp.pobierz ? "Zapisano „" + nazwa + ".md” w Pobranych" : "Zapisano: " + (odp.plik || nazwa + ".md"));
+    if (odp.wVaulcie || odp.pobierz) wczytajDrzewo(true);
+  }
+
+  // PDF: obrazki ładowane leniwie trzeba wczytać przed drukiem, a marginesy strony (@page) dostają
+  // kolor tła motywu — inaczej Chromium maluje je własnym kolorem.
+  async function przygotujDruk() {
+    let styl = $("styl-druku");
+    if (!styl) { styl = document.createElement("style"); styl.id = "styl-druku"; document.head.appendChild(styl); }
+    styl.textContent = "@page { background: " + getComputedStyle(document.documentElement).getPropertyValue("--tlo").trim() + "; }";
+    const obrazy = [...$("tresc").querySelectorAll("img")];
+    for (const img of obrazy) img.loading = "eager";
+    await Promise.all(obrazy.map((img) => (img.complete ? null : img.decode().catch(() => null))));
+  }
+
+  let czekaPdf = null;
+  async function zapiszPdf(nazwa) {
+    await przygotujDruk();
+    if (OKNO) {
+      OKNO.postMessage("pdf:" + (S.dane.katalog || "") + "|" + nazwa + ".pdf");
+      czekaPdf = nazwa;
+      return;
+    }
+    const tytul = document.title;
+    document.title = nazwa; // przeglądarka podpowiada tę nazwę pliku PDF
+    window.print();
+    document.title = tytul;
+  }
+
+  function odpowiedzPdf(w) {
+    if (w === "pdf:anulowano") return;
+    if (w.startsWith("pdf:ok:")) toast("Zapisano PDF: " + w.slice(7));
+    else toast("Nie udało się zapisać PDF" + (w.startsWith("pdf:blad:") ? ": " + w.slice(9) : ""), true);
+    czekaPdf = null;
+  }
+
+  function zapisz() {
+    const nazwa = bezpiecznaNazwa($("zapisz-nazwa").value) || S.dane.nazwa + " (z dopowiedzeniami)";
+    $("okno-zapisz").hidden = true;
+    if (S.edytor && !zamknijEdytor(false)) return;
+    if (formatZapisu === "pdf") zapiszPdf(nazwa); else zapiszMd(nazwa, false);
   }
 
   // ------------------------------------------------------------------ oko: niewidoczne w nagraniu
@@ -981,6 +1134,7 @@
     OKNO.addEventListener("message", (e) => {
       const w = String(e.data || "");
       if (w.startsWith("ukrycie:")) pokazOko(w.slice(8));
+      else if (w.startsWith("pdf:")) odpowiedzPdf(w);
     });
     $("btn-oko").addEventListener("click", () => {
       OKNO.postMessage(stanOka === "ukryte" || stanOka === "czarne" ? "ukryj:0" : "ukryj:1");
@@ -1012,6 +1166,7 @@
   // ------------------------------------------------------------------ zdarzenia
   function podlacz() {
     $("btn-graj").addEventListener("click", przelaczGranie);
+    $("btn-dopisz").addEventListener("click", () => otworzEdytor({ k: blokCzytania() }));
     $("btn-wolniej").addEventListener("click", () => ustawPoziom(P.poziom - 1));
     $("btn-szybciej").addEventListener("click", () => ustawPoziom(P.poziom + 1));
     $("suwak").addEventListener("input", (e) => ustawPoziom(Number(e.target.value)));
@@ -1023,14 +1178,19 @@
     $("zwin-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
     $("btn-ustawienia").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-ustawienia"); });
     $("btn-pomoc").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-pomoc"); });
+    $("btn-zapisz").addEventListener("click", (e) => { e.stopPropagation(); pokazZapis(); });
+    for (const b of $("zapisz-format").children) b.addEventListener("click", () => ustawFormat(b.dataset.f));
+    $("zapisz-ok").addEventListener("click", zapisz);
+    $("zapisz-nazwa").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); zapisz(); } else if (e.key === "Escape") $("okno-zapisz").hidden = true; });
     $("btn-mniejszy").addEventListener("click", () => ustawRozmiar(LS.get("rozmiar", 17) - 1));
     $("btn-wiekszy").addEventListener("click", () => ustawRozmiar(LS.get("rozmiar", 17) + 1));
     for (const b of $("szerokosci").children) b.addEventListener("click", () => ustawSzerokosc(Number(b.dataset.w)));
     $("chk-linie").addEventListener("change", (e) => { LS.set("linie", e.target.checked); md.set({ breaks: e.target.checked }); renderuj(); });
     $("chk-linia").addEventListener("change", (e) => { LS.set("liniaCzytania", e.target.checked); pokazLinieCzytania(); });
-    $("btn-otworz").addEventListener("click", async () => {
+    $("btn-otworz").addEventListener("click", async (e) => {
+      if (window.CzytnikTelefon) { e.stopPropagation(); window.CzytnikTelefon.otworz(); return; }
       try {
-        const odp = await api("/api/wybierz-plik", { method: "POST" });
+        const odp = await api("api/wybierz-plik", { method: "POST" });
         if (odp.plik) idzDo(odp.plik);
       } catch (e) { toast("Nie udało się otworzyć okna wyboru: " + e.message, true); }
     });
@@ -1044,6 +1204,8 @@
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".okienko")) for (const o of document.querySelectorAll(".okienko")) o.hidden = true;
+      // telefon: stuknięcie obok wysuniętego panelu chowa go
+      if (document.body.dataset.wysuniety && !e.target.closest(".spis, .drzewo, .narzedzia")) wysun(null);
     });
 
     const przewijak = $("przewijak");
@@ -1107,6 +1269,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.ctrlKey || e.metaKey || e.altKey) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); pokazZapis(); return; }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
           e.preventDefault();
           if (document.body.classList.contains("bez-drzewa")) przelaczPanel("bez-drzewa", "btn-drzewo");
@@ -1157,9 +1320,9 @@
     $("chk-linie").checked = LS.get("linie", false);
     $("chk-linia").checked = LS.get("liniaCzytania", false);
     for (const [klasa, przycisk] of [["bez-spisu", "btn-spis"], ["bez-drzewa", "btn-drzewo"]]) {
-      const ukryty = LS.get(klasa, false);
+      const ukryty = TELEFON.matches ? false : LS.get(klasa, false);
       document.body.classList.toggle(klasa, ukryty);
-      $(przycisk).classList.toggle("wlaczony", !ukryty);
+      $(przycisk).classList.toggle("wlaczony", !ukryty && !TELEFON.matches);
     }
     podlacz();
     wczytajDrzewo(false);

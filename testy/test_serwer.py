@@ -138,6 +138,37 @@ class TestSerwera(unittest.TestCase):
         kod, _ = self.zapytaj(sc, {"dopowiedzenia": [{"id": 1}], "mtime": None})
         self.assertEqual(kod, 400)
 
+    def test_zapisz_jako(self):
+        from unittest import mock
+
+        zrodlo = self.vault / "Notatki" / "Scenariusz ółż.md"
+        przed = zrodlo.read_bytes()
+        dane = {"nazwa": "Kopia.md", "tresc": "# Tytuł\n\n> [!dopowiedzenie] Dopowiedzenie\n> nowe\n", "obok": "Notatki/Scenariusz ółż.md"}
+        cel = self.vault / "Notatki" / "Kopia z notatkami"
+        with mock.patch.object(czytnik, "wybierz_cel_zapisu", return_value=str(cel)) as okno:
+            kod, cialo = self.zapytaj("/api/zapisz-jako", dane)
+            self.assertEqual(kod, 200, cialo)
+            self.assertEqual(okno.call_args[0], (zrodlo.resolve().parent, "Kopia.md"))
+        odp = json.loads(cialo)
+        self.assertEqual(odp["plik"], "Notatki/Kopia z notatkami.md")  # końcówka .md dopisana
+        self.assertTrue(odp["wVaulcie"])
+        self.assertEqual((self.vault / "Notatki" / "Kopia z notatkami.md").read_text(encoding="utf-8"), dane["tresc"])
+        self.assertEqual(zrodlo.read_bytes(), przed)
+        # nie nadpisze źródła (dopowiedzeń też nie: cel zawsze kończy się na .md)
+        with mock.patch.object(czytnik, "wybierz_cel_zapisu", return_value=str(zrodlo)):
+            kod, _ = self.zapytaj("/api/zapisz-jako", dane)
+            self.assertEqual(kod, 400)
+        self.assertEqual(zrodlo.read_bytes(), przed)
+        # anulowane okno
+        with mock.patch.object(czytnik, "wybierz_cel_zapisu", return_value=None):
+            kod, cialo = self.zapytaj("/api/zapisz-jako", dane)
+            self.assertEqual(json.loads(cialo), {"anulowano": True})
+        # bez Origin czytnika — odmowa, okno się nie otwiera
+        with mock.patch.object(czytnik, "wybierz_cel_zapisu") as okno:
+            kod, _ = self.zapytaj("/api/zapisz-jako", dane, origin=False)
+            self.assertEqual(kod, 403)
+            okno.assert_not_called()
+
     def test_statyczne_bez_wyjscia(self):
         kod, cialo = self.zapytaj("/")
         self.assertEqual(kod, 200)

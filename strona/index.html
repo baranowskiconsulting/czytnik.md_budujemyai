@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Czytnik MD — pliki Markdown czytelnie, z prompterem</title>
-<meta name="description" content="Bezpłatna aplikacja na Windows: pliki .md i notatki z Obsidiana czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i dopowiedzeniami między akapitami. Open source, Apache 2.0.">
+<meta name="description" content="Bezpłatna aplikacja na Windows i Androida: pliki .md i notatki z Obsidiana czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i dopowiedzeniami między akapitami. Open source, Apache 2.0.">
 <meta property="og:title" content="Czytnik MD — pliki Markdown czytelnie, z prompterem">
-<meta property="og:description" content="Pliki .md czytelnie, autoprzewijanie jak w prompterze i własne dopowiedzenia z obrazkami. Bezpłatnie, na Twoim komputerze.">
+<meta property="og:description" content="Pliki .md czytelnie, autoprzewijanie jak w prompterze i własne dopowiedzenia z obrazkami. Bezpłatnie, na komputerze i telefonie z Androidem.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://czytnikmd.budujemyai.pl/">
 <meta property="og:image" content="https://czytnikmd.budujemyai.pl/img/czytnik-ciemny.png">
@@ -39,20 +39,25 @@
   <!-- HERO -->
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow">Bezpłatna aplikacja na Windows · open source</p>
+      <p class="eyebrow">Bezpłatna aplikacja na Windows i Androida · open source</p>
       <h1>Twoje pliki Markdown czytelnie. Z prompterem i notatkami na marginesie.</h1>
-      <p class="lead">Czytnik MD otwiera pliki <code>.md</code> i notatki z Obsidiana w osobnym oknie: ciemne albo jasne tło, porządne nagłówki, ramki i tabele. Spacja uruchamia przewijanie tekstu w Twoim tempie, a między akapitami dopisujesz uwagi i wklejasz zrzuty ekranu.</p>
+      <p class="lead">Czytnik MD otwiera pliki <code>.md</code> i notatki z Obsidiana w osobnym oknie na komputerze albo w aplikacji na telefonie z Androidem: ciemne albo jasne tło, porządne nagłówki, ramki i tabele. Spacja uruchamia przewijanie tekstu w Twoim tempie, a między akapitami dopisujesz uwagi i wklejasz zrzuty ekranu.</p>
       <div class="przyciski">
         <button class="btn btn-glowny" data-pobierz>
           <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           Pobierz na komputer
         </button>
-        <a class="btn btn-drugi" href="#jak-dziala">Zobacz, jak działa</a>
+        <button class="btn btn-drugi" data-telefon>
+          <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          Zainstaluj na telefonie
+        </button>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 · wersja <span data-wersja>1.1.2</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.2.0</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
         <span class="chip">plik .md bez zmian</span>
+        <span class="chip">Android</span>
+        <span class="chip">zapis do PDF</span>
         <span class="chip">niewidoczny w nagraniu</span>
         <span class="chip">bez cookies i śledzenia</span>
         <span class="chip">Apache 2.0</span>
@@ -137,8 +142,23 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       </div>
       <div class="card">
         <div class="ik"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
-        <h3>Prywatnie, na Twoim komputerze</h3>
-        <p>Bez konta, bez chmury, bez analityki. Twoje notatki nie wychodzą z komputera.</p>
+        <h3>Prywatnie, na Twoim urządzeniu</h3>
+        <p>Bez konta, bez chmury, bez analityki. Twoje notatki nie wychodzą z komputera ani z telefonu.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
+        <h3>Też na telefonie</h3>
+        <p>Na Androidzie instalujesz czytnik prosto z Chrome. Otwierasz folder z notatkami, plik z Dysku Google albo „Udostępnij → Czytnik MD”.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></div>
+        <h3>Zapisz jako .md albo PDF</h3>
+        <p>Jednym przyciskiem zapisujesz plik razem z dopowiedzeniami i obrazkami: jako nowy plik .md albo jako PDF. Oryginał zostaje bez zmian.</p>
+      </div>
+      <div class="card">
+        <div class="ik"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01"/></svg></div>
+        <h3>Działa bez internetu</h3>
+        <p>Na komputerze i na telefonie czytasz bez połączenia: w samolocie, w studiu nagraniowym, w terenie.</p>
       </div>
     </div>
   </section>
@@ -201,6 +221,45 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     </div>
   </section>
 
+  <!-- TELEFON -->
+  <section id="telefon">
+    <div class="funkcja odwrotnie">
+      <div class="funkcja-tekst">
+        <p class="eyebrow">Nowość w wersji 1.2</p>
+        <h2>Ten sam czytnik na telefonie z Androidem</h2>
+        <p class="lead">Instalujesz go z Chrome, bez Sklepu Play i bez pobierania plików. Ikona pojawia się na ekranie telefonu jak każda aplikacja.</p>
+        <ul>
+          <li><b>Folder z notatkami</b> w pamięci telefonu (np. vault Obsidiana): lista plików, wyszukiwarka, linki <code>[[...]]</code> i obrazki. Dopowiedzenia zapisują się obok plików, tak jak na komputerze.</li>
+          <li><b>Plik z Dysku Google</b> albo z innej aplikacji przez <b>Udostępnij → Czytnik MD</b>.</li>
+          <li><b>Przewijanie</b> przyciskiem ▶, tempo przyciskami − i +. Ekran nie gaśnie, gdy tekst się przesuwa.</li>
+          <li><b>Ołówek</b> w pasku dodaje dopowiedzenie w miejscu czytania, także ze zdjęciem z galerii albo aparatu.</li>
+          <li>Spis treści i pliki wysuwasz ikonami. Działa w pionie i w poziomie, także bez internetu.</li>
+        </ul>
+        <div class="przyciski"><button class="btn btn-glowny" data-telefon>Zainstaluj na telefonie</button></div>
+      </div>
+      <div class="telefon-ramka"><img src="img/czytnik-telefon.png" width="1170" height="2532" alt="Czytnik MD na telefonie z Androidem: scenariusz z ramką ostrzeżenia, fioletowe dopowiedzenie i pasek przewijania z ołówkiem" loading="lazy"></div>
+    </div>
+  </section>
+
+  <!-- ZAPISZ JAKO -->
+  <section id="zapisz-jako">
+    <div class="sec-head">
+      <p class="eyebrow">Zapisz jako</p>
+      <h2>Scenariusz z notatkami w jednym pliku</h2>
+      <p>Przycisk ze strzałką w pasku (na komputerze także <kbd>Ctrl</kbd>+<kbd>S</kbd>) zapisuje to, co czytasz, razem z dopowiedzeniami. Plik źródłowy i jego dopowiedzenia zostają bez zmian.</p>
+    </div>
+    <div class="grid-3 grid-2">
+      <div class="card">
+        <h3>.md z dopowiedzeniami</h3>
+        <p>Nowy plik Markdown: każde dopowiedzenie stoi w ramce tuż za swoim akapitem, a obrazki są w środku pliku. Otworzysz go w Obsidianie i w czytniku, wyślesz jednym plikiem.</p>
+      </div>
+      <div class="card">
+        <h3>PDF</h3>
+        <p>Tekst, dopowiedzenia i obrazki, w motywie, który masz w czytniku. Na komputerze plik zapisuje się od razu, na telefonie przez Drukuj → „Zapisz jako PDF”.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- PORÓWNANIE -->
   <section>
     <div class="sec-head">
@@ -216,6 +275,8 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
           <tr><td>Notatki i obrazki bez zmiany pliku</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">dopisujesz do pliku</span></td><td class="nasz"><span class="pill ok">osobny plik obok</span></td></tr>
           <tr><td>Tempo w słowach na minutę i czas do końca</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
           <tr><td>Odświeżanie po zmianie pliku na dysku</td><td><span class="pill warn">ręcznie (F5)</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak, w tym samym miejscu</span></td></tr>
+          <tr><td>Na telefonie z Androidem</td><td><span class="pill bad">surowy tekst</span></td><td><span class="pill ok">aplikacja</span></td><td class="nasz"><span class="pill ok">instalacja z Chrome</span></td></tr>
+          <tr><td>Zapis z notatkami do .md i PDF</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">PDF z samej notatki</span></td><td class="nasz"><span class="pill ok">z dopowiedzeniami i obrazkami</span></td></tr>
           <tr><td>Okno niewidoczne w nagraniu ekranu</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">ikona oka</span></td></tr>
           <tr><td>Działa bez internetu i bez konta</td><td><span class="pill ok">tak</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
         </tbody>
@@ -228,13 +289,15 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     <div class="sec-head">
       <p class="eyebrow">Wymagania</p>
       <h2>Czego potrzebujesz</h2>
-      <p>Na razie tylko komputer z Windows. Wersji na telefon nie ma.</p>
+      <p>Komputer z Windows albo telefon z Androidem. iPhone'a i Maca na razie nie obsługujemy.</p>
     </div>
     <div class="req">
-      <div><b>Windows 10 lub 11</b><span>Zwykłe konto użytkownika wystarczy.</span></div>
+      <div><b>Komputer: Windows 10 lub 11</b><span>Zwykłe konto użytkownika wystarczy.</span></div>
       <div><b>Python 3.10+</b><span>Bezpłatnie z python.org, przy instalacji zaznacz „Add python.exe to PATH”.</span></div>
       <div><b>Microsoft Edge WebView2</b><span>Silnik Edge wbudowany w Windows 11 (w Windows 10 instaluje się razem z Edge). Bez niego czytnik otworzy się w oknie Edge lub Chrome, ale bez ukrywania przed nagraniem.</span></div>
-      <div><b>Folder z notatkami</b><span>Vault Obsidiana albo dowolny folder z plikami .md, także na Dysku Google.</span></div>
+      <div><b>Komputer: folder z notatkami</b><span>Vault Obsidiana albo dowolny folder z plikami .md, także na Dysku Google.</span></div>
+      <div><b>Telefon: Android z Chrome</b><span>Aktualna przeglądarka Google Chrome. Instalacja z tej strony, bez Sklepu Play.</span></div>
+      <div><b>Telefon: pliki</b><span>Folder z plikami .md w pamięci telefonu, pliki z Dysku Google albo „Udostępnij” z innej aplikacji.</span></div>
     </div>
   </section>
 
@@ -242,7 +305,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
   <section id="instalacja">
     <div class="sec-head">
       <p class="eyebrow">Instalacja</p>
-      <h2>Trzy kroki, około 5 minut</h2>
+      <h2>Na komputerze: trzy kroki, około 5 minut</h2>
     </div>
     <ol class="kroki">
       <li><h3>Pobierz i rozpakuj</h3><p>Kliknij „Pobierz na komputer”, zaakceptuj regulamin i politykę prywatności, rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code> (nie na Dysk Google).</p></li>
@@ -250,6 +313,14 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <li><h3>Wskaż folder z notatkami</h3><p>Przy pierwszym starcie skrótu wybierz swój vault. Gotowe: lista plików po prawej, Spacja i czytasz.</p></li>
     </ol>
     <p class="pod-przyciskiem">Chcesz, żeby każdy plik .md otwierał się w czytniku dwuklikiem? Prawy przycisk na pliku → Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze.</p>
+    <div class="sec-head sec-head-drugi">
+      <h2>Na telefonie z Androidem: około minuty</h2>
+    </div>
+    <ol class="kroki">
+      <li><h3>Otwórz tę stronę w Chrome</h3><p>Na telefonie wejdź na <b>czytnikmd.budujemyai.pl</b> i stuknij „Zainstaluj na telefonie”. Zaakceptuj regulamin i politykę prywatności.</p></li>
+      <li><h3>Zainstaluj</h3><p>Stuknij „Zainstaluj” na górze czytnika albo w Chrome ⋮ → „Zainstaluj aplikację”. Czytnik MD pojawi się na ekranie telefonu.</p></li>
+      <li><h3>Otwórz folder albo plik</h3><p>Ikona folderu → „Otwórz folder z notatkami” albo „Otwórz plik”. Pliki z innych aplikacji otworzysz przez Udostępnij → Czytnik MD.</p></li>
+    </ol>
   </section>
 
   <!-- KLAWISZE -->
@@ -271,6 +342,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <div class="klawisz"><kbd>T</kbd><span>jasny / ciemny</span></div>
       <div class="klawisz"><kbd>ikona oka</kbd><span>okno niewidoczne w nagraniu ekranu</span></div>
       <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>F</kbd></div><span>szukaj w plikach</span></div>
+      <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>S</kbd></div><span>zapisz jako .md z dopowiedzeniami albo PDF</span></div>
       <div class="klawisz"><kbd>?</kbd><span>ściąga skrótów w aplikacji</span></div>
     </div>
   </section>
@@ -281,7 +353,8 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <p class="eyebrow">Prywatność</p>
       <h2>Twoje notatki zostają u Ciebie</h2>
       <ul>
-        <li>Aplikacja działa tylko na Twoim komputerze i niczego nie wysyła: ani plików, ani dopowiedzeń, ani statystyk.</li>
+        <li>Aplikacja działa tylko na Twoim komputerze albo telefonie i niczego nie wysyła: ani plików, ani dopowiedzeń, ani statystyk.</li>
+        <li>Na telefonie czytnik widzi tylko folder i pliki, które sam mu wskażesz. Kopie plików i dopowiedzenia trzyma w pamięci aplikacji na telefonie.</li>
         <li>Plik <code>.md</code> nigdy nie jest zmieniany. Dopowiedzenia trafiają do osobnego pliku obok.</li>
         <li>Ta strona nie używa cookies ani analityki i nie zapisuje, kto zaakceptował regulamin.</li>
         <li>Kod jest otwarty (Apache 2.0) i jest w całości w paczce, więc możesz sprawdzić, co robi.</li>
@@ -302,23 +375,32 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta, a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
       <details><summary>Jak ukryć czytnik przed nagrywaniem ekranu?</summary><p>Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań (np. w OBS), ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie.</p></details>
       <details><summary>Nie widzę ikony oka.</summary><p>Oko działa tylko we własnym oknie czytnika (wersja 1.1, skrót „Czytnik MD”). Jeśli w systemie brakuje składnika Microsoft Edge WebView2, czytnik otwiera się awaryjnie w oknie Edge lub Chrome i tam ukrywanie nie jest możliwe. Uruchom ponownie <code>Zainstaluj.cmd</code> z nowej paczki.</p></details>
-      <details><summary>Czy jest wersja na telefon albo Maca?</summary><p>Na razie nie. Czytnik jest przygotowany pod Windows 10 i 11. Na telefonie możesz wysłać sobie link do tej strony i pobrać czytnik na komputerze.</p></details>
+      <details><summary>Czy jest wersja na telefon?</summary><p>Tak, na Androida. Otwórz tę stronę w Chrome na telefonie, stuknij „Zainstaluj na telefonie”, a potem „Zainstaluj”. iPhone'a i Maca na razie nie obsługujemy.</p></details>
+      <details><summary>Jak zapisać plik z dopowiedzeniami jako PDF albo .md?</summary><p>Kliknij przycisk ze strzałką w dół w pasku czytnika (na komputerze także Ctrl+S), wpisz nazwę i wybierz format. <b>.md</b> tworzy nowy plik z dopowiedzeniami w ramkach i obrazkami w środku. <b>PDF</b> zapisuje tekst z dopowiedzeniami w motywie czytnika. Na komputerze PDF zapisuje się od razu, a na telefonie otwiera się Drukuj, gdzie wybierasz „Zapisz jako PDF”. Plik źródłowy się nie zmienia.</p></details>
+      <details><summary>Gdzie na telefonie zapisują się dopowiedzenia?</summary><p>Jeśli otworzysz folder, dopowiedzenia trafiają do pliku <code>nazwa.dopowiedzenia.json</code> obok pliku .md w tym folderze, tak jak na komputerze. Pliki otwierane pojedynczo (np. z Dysku Google albo przez Udostępnij) czytnik kopiuje do „Na telefonie” i tam zapisuje dopowiedzenia. Zabierzesz je przyciskiem „Zapisz do pliku” w ustawieniach tekstu (Aa).</p></details>
+      <details><summary>Czy ikona oka działa na telefonie?</summary><p>Nie. Chrome na Androidzie nie pozwala aplikacji ukryć się przed nagrywaniem ekranu. Oko jest tylko w oknie czytnika na komputerze z Windows.</p></details>
       <details><summary>Windows pokazuje „System Windows ochronił ten komputer”.</summary><p>Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania.</p></details>
       <details><summary>Nie widzę czytnika w menu prawego przycisku.</summary><p>Jest w „Otwórz za pomocą → Czytnik MD”. Osobna pozycja „Otwórz w Czytniku MD” w Windows 11 jest schowana pod „Pokaż więcej opcji” (albo Shift + prawy przycisk).</p></details>
-      <details><summary>Jak odinstalować?</summary><p>Uruchom <code>Usun z menu.cmd</code> z folderu czytnika, usuń skrót z pulpitu i folder programu. Twoje pliki .md zostają nietknięte.</p></details>
+      <details><summary>Jak odinstalować?</summary><p>Na komputerze uruchom <code>Usun z menu.cmd</code> z folderu czytnika, usuń skrót z pulpitu i folder programu. Na telefonie przytrzymaj ikonę Czytnika MD i wybierz „Odinstaluj”. Twoje pliki .md zostają nietknięte.</p></details>
     </div>
   </section>
 
   <!-- CTA -->
   <section class="cta">
     <p class="eyebrow cta-eyebrow">Gotowe do pobrania</p>
-    <h2>Pobierz Czytnik MD na komputer</h2>
+    <h2>Pobierz Czytnik MD</h2>
     <p>Bezpłatnie, bez konta i bez zapisu na listę mailową. Przed pobraniem zaakceptuj regulamin i politykę prywatności.</p>
-    <button class="btn btn-glowny" data-pobierz>
-      <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-      Pobierz na komputer
-    </button>
-    <p class="cta-maly">Windows 10/11 · wersja <span data-wersja>1.1.2</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <div class="przyciski przyciski-cta">
+      <button class="btn btn-glowny" data-pobierz>
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Pobierz na komputer
+      </button>
+      <button class="btn btn-drugi" data-telefon>
+        <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        Zainstaluj na telefonie
+      </button>
+    </div>
+    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.2.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">
@@ -354,12 +436,23 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         Pobierz na komputer
       </a>
     </div>
+    <div id="na-androida" class="przyciski" hidden>
+      <a class="btn btn-glowny" id="btn-zainstaluj-telefon" href="app" aria-disabled="true" tabindex="-1">
+        <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        Otwórz i zainstaluj na telefonie
+      </a>
+    </div>
     <p class="pod-przyciskiem" id="podpowiedz-zgody">Zaznacz oba pola, żeby odblokować pobieranie.</p>
+    <p class="pod-przyciskiem" id="podpowiedz-android" hidden>Czytnik otworzy się w Chrome. Stuknij „Zainstaluj” na jego górze albo w Chrome ⋮ → „Zainstaluj aplikację”.</p>
+    <div id="telefon-z-komputera" class="telefon-info" hidden>
+      <p><b>Na telefon z Androidem:</b> otwórz tę stronę w Chrome na telefonie i stuknij „Zainstaluj na telefonie”.</p>
+      <div><button class="btn btn-drugi btn-maly" id="btn-link-telefon" type="button">Skopiuj link</button></div>
+    </div>
     <div id="na-telefon" class="telefon" hidden>
-      <p><b>Czytnik działa na komputerze z Windows.</b> Na telefonie nie da się go uruchomić. Wyślij sobie link i pobierz czytnik na komputerze.</p>
+      <p><b>Na tym telefonie czytnik jeszcze nie działa.</b> Jest wersja na komputer z Windows i na telefon z Androidem (przez Chrome). Wyślij sobie link i pobierz czytnik na komputerze.</p>
       <div><button class="btn btn-drugi btn-maly" id="btn-wyslij-link" type="button">Wyślij sobie link</button></div>
     </div>
-    <div class="plik-info">
+    <div class="plik-info" id="plik-info">
       <span id="info-plik">Paczka ZIP z aplikacją, licencją i instrukcją</span>
       <span>SHA-256: <span class="mono" id="info-sha">—</span></span>
       <span>Zaznaczenie pól nie jest nigdzie zapisywane. Licencja: Apache 2.0.</span>

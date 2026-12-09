@@ -1,6 +1,6 @@
 # Czytnik MD BudujemyAI
 
-Czytelny podgląd plików Markdown (np. z vaulta Obsidiana) w osobnym oknie: ciemne albo jasne tło, ładne nagłówki, ramki, tagi i tabele. Do tego **autoprzewijanie jak w prompterze** i **własne dopowiedzenia z obrazkami między akapitami**, które nie zmieniają oryginalnego pliku.
+Czytelny podgląd plików Markdown (np. z vaulta Obsidiana) w osobnym oknie na Windows albo w aplikacji na telefonie z Androidem: ciemne albo jasne tło, ładne nagłówki, ramki, tagi i tabele. Do tego **autoprzewijanie jak w prompterze** i **własne dopowiedzenia z obrazkami między akapitami**, które nie zmieniają oryginalnego pliku.
 
 Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tekst sam jedzie w dół w wybranym tempie, a w trakcie przygotowań dopisujesz sobie uwagi i wklejasz zrzuty ekranu.
 
@@ -12,6 +12,8 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 
 - **Wygląd jak w Obsidianie**: blok właściwości z frontmattera (tagi jako pigułki), callouty `> [!warning]` (także zwijane), wikilinki `[[plik|tekst]]` i `[[plik#nagłówek]]`, obrazki `![[obraz.webp]]`, `==zakreślenie==`, `#tagi`, listy zadań, tabele, kod.
 - **Motyw ciemny** (domyślnie) i **jasny** — klawisz `T`.
+- **Na telefonie z Androidem** — instalacja z Chrome (aplikacja internetowa, PWA) pod [czytnikmd.budujemyai.pl/app](https://czytnikmd.budujemyai.pl/app): folder z notatkami w pamięci telefonu (dopowiedzenia obok plików, jak na komputerze), pliki z Dysku Google i „Udostępnij → Czytnik MD”, panele wysuwane ikonami, ołówek w pasku do dopowiedzeń, ekran nie gaśnie w trakcie przewijania, działa offline.
+- **Zapisz jako** (przycisk ze strzałką w pasku, `Ctrl+S`) — nowy plik `.md` z dopowiedzeniami w ramkach `> [!dopowiedzenie]` za swoimi akapitami i obrazkami w środku pliku, albo **PDF** w motywie czytnika (w oknie `CzytnikMD.exe` zapis od razu, w przeglądarce i na telefonie przez Drukuj → Zapisz jako PDF). Oryginał i jego dopowiedzenia zostają bez zmian.
 - **Niewidoczny w nagraniu** — ikona oka ukrywa okno czytnika przed nagrywaniem i udostępnianiem ekranu (np. OBS, Teams, Zoom). Ty widzisz je dalej (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+).
 - **Spis treści** po lewej (stały panel z nagłówkami, bieżąca część podświetlona) i **drzewo plików** po prawej z wyszukiwarką. Każdy panel chowasz przyciskiem **−**, a przywracasz ikoną w pasku u góry; szerokość kolumny „pełna” rozciąga tekst na całe okno.
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
@@ -24,6 +26,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 - **Windows 10 lub 11**.
 - **Python 3.10+** z [python.org](https://www.python.org/downloads/) (przy instalacji zaznacz „Add python.exe to PATH”). Bez dodatkowych bibliotek.
 - **Microsoft Edge WebView2** (wbudowany w Windows 11; w Windows 10 instaluje się z Edge). Bez niego czytnik otwiera się w oknie Edge/Chrome, ale bez ikony oka.
+- Na telefonie: **Android z aktualnym Chrome** (wybór całego folderu wymaga obsługi `showDirectoryPicker`; bez niej pliki otwiera się pojedynczo). iPhone nie jest obsługiwany.
 
 ## Szybki start
 
@@ -52,15 +55,18 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | ikona oka | okno niewidoczne w nagraniu ekranu (tylko we własnym oknie czytnika) |
 | `Home` / `End` | początek / koniec |
 | `Ctrl+F` | szukaj w plikach |
+| `Ctrl+S` | zapisz jako: `.md` z dopowiedzeniami albo PDF |
 | `?` | ściąga skrótów |
 
 ## Jak to działa
 
 `CzytnikMD.exe` (kompilowany przy instalacji z `narzedzia/CzytnikMD.cs`) uruchamia `czytnik.py --adres`, czyli mały serwer z biblioteką standardową Pythona na `127.0.0.1:8797`, i pokazuje stronę we własnym oknie z **Microsoft Edge WebView2** (profil `.profil-webview`, rozmiar okna i stan oka w `okno.ini`). Własne okno pozwala ukryć je przed nagrywaniem ekranu, czego nie da się zrobić z oknem przeglądarki. Bez WebView2 `czytnik.py` otwiera okno Edge/Chrome w trybie aplikacji (`.profil`). Serwer wyłącza się sam ok. 5 minut po zamknięciu ostatniego okna.
 
+**Na telefonie** ta sama strona (`web/`) działa bez serwera. `narzedzia/aplikacja.py` składa ją w `strona/app/` (adres `/app`) razem z `web/telefon/`: `sw.js` (service worker) daje tryb offline i przechwytuje zapytania `api/...` strony, a `telefon.js` odpowiada na nie z plików telefonu (File System Access API dla wybranego folderu, prywatna pamięć OPFS dla plików otwartych pojedynczo i udostępnionych przez `share_target`), z tą samą logiką co `czytnik.py` (obrazki jak w Obsidianie, format dopowiedzeń, konflikt zapisu 409).
+
 Bezpieczeństwo:
 - serwer słucha tylko na komputerze lokalnym i sprawdza nagłówek `Host` (ochrona przed podszyciem przez obce strony),
-- czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json`, i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
+- czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json` oraz nowe pliki `.md` z „Zapisz jako” (w miejscu wybranym w systemowym oknie, nigdy w miejsce pliku źródłowego), i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
 - strona ma politykę CSP: skrypty wpisane w plikach Markdown się nie uruchamiają.
 
 Ustawienia lokalne (folder notatek) są w `ustawienia.json` obok `czytnik.py`. Usuń ten plik, żeby wybrać folder od nowa.
@@ -71,10 +77,12 @@ Ustawienia lokalne (folder notatek) są w `ustawienia.json` obok `czytnik.py`. U
 czytnik.py               serwer + uruchamiacz okna
 web/                     interfejs (HTML, CSS, JS)
 web/vendor/              markdown-it 14.1.0 (MIT)
+web/telefon/             wersja na telefon: telefon.js (pliki telefonu), sw.js (offline, api/, Udostępnij), manifest, ikony
 narzedzia/windows.ps1    skrót, „Otwórz za pomocą” i menu prawego przycisku
 narzedzia/CzytnikMD.cs   okno czytnika z WebView2 i ikoną oka (kompilowane przy instalacji do CzytnikMD.exe)
 narzedzia/webview2/      biblioteki Microsoft Edge WebView2 SDK 1.0.4314.35 (licencja BSD, NOTICE.txt)
-narzedzia/ikona.py       rysuje ikona.ico (wymaga Pillow)
+narzedzia/ikona.py       rysuje ikona.ico i ikony aplikacji na telefon (wymaga Pillow)
+narzedzia/aplikacja.py   buduje strona/app/ (aplikacja na telefon pod /app) z web/ i web/telefon/
 Zainstaluj.cmd           skrót + menu
 Dodaj do menu.cmd        tylko „Otwórz za pomocą” i menu prawego przycisku
 Usun z menu.cmd          usuwa pozycję z menu
@@ -82,6 +90,7 @@ przyklad/                przykładowy scenariusz z dopowiedzeniem
 testy/                   testy serwera: python -m unittest discover -s testy
 strona/                  strona czytnikmd.budujemyai.pl (Vercel): opis, regulamin, polityka, pobieranie
 narzedzia/paczka.py      buduje strona/pobierz/czytnik-md-<wersja>.zip + info.json
+narzedzia/podglad_strony.py  podgląd strony jak na Vercelu (czyste adresy, /app, nagłówki z vercel.json)
 WERSJA                   numer wersji paczki
 ```
 
@@ -89,7 +98,9 @@ WERSJA                   numer wersji paczki
 
 1. Zmień numer w `WERSJA`, zrób commit.
 2. `python narzedzia/paczka.py` — paczka ZIP z ostatniego commita (bez `strona/` i plików lokalnych) i `strona/pobierz/info.json` z rozmiarem i SHA-256.
+   `python narzedzia/aplikacja.py` — aplikacja na telefon w `strona/app/` (numer pamięci podręcznej = wersja + skrót plików, więc telefony same pobiorą zmiany).
 3. Skopiuj folder `strona` (z `.vercel`) **poza repozytorium** i z tej kopii uruchom `npx vercel@68.0.0 deploy --prod --yes --scope daniel-baranowski-budujemy-ai`. Wdrożenie z folderu w repo Vercel blokuje („commit author doesn't have permission”), bo czyta autora ostatniego commita.
+4. Sprawdź na produkcji **numer nowej wersji** (np. `WERSJA` w `/app/sw.js`, SHA-256 paczki), a nie tylko kod 200 — zdarzyło się, że wdrożenie zgłosiło sukces, a strona serwowała stare pliki.
 
 ## Licencja
 

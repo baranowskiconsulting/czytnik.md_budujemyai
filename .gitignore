@@ -11,3 +11,4 @@ strona/.env*
 okno.ini
 okno.log
 .profil-webview/
+strona/app/

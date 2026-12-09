@@ -25,14 +25,14 @@
 <main class="dok">
   <p class="eyebrow">Dokument</p>
   <h1>Polityka prywatności Czytnika MD</h1>
-  <p class="meta">Wersja 1.1 · obowiązuje od 7 grudnia 2026 r. (okno czytnika w Microsoft Edge WebView2, funkcja ukrywania przed nagrywaniem)</p>
+  <p class="meta">Wersja 1.2 · obowiązuje od 9 grudnia 2026 r. (aplikacja na telefon z Androidem, zapis do .md i PDF)</p>
 
   <div class="wazne">
     <p><b>W skrócie:</b></p>
     <ul>
       <li>Strona nie ma formularzy, nie używa cookies, analityki ani reklam i nie ładuje czcionek ani skryptów z innych serwisów.</li>
       <li>Zaznaczenie pól akceptacji przed pobraniem nie jest nigdzie zapisywane ani wysyłane.</li>
-      <li>Aplikacja działa tylko na Twoim komputerze. Nie wysyła Twoich plików, notatek ani ustawień ani do mnie, ani nikomu innemu.</li>
+      <li>Aplikacja działa tylko na Twoim komputerze albo telefonie. Nie wysyła Twoich plików, notatek ani ustawień ani do mnie, ani nikomu innemu.</li>
       <li>Jedyne dane, które mogą do mnie trafić, to techniczne logi serwera strony i Twoje wiadomości e-mail, jeśli do mnie napiszesz.</li>
     </ul>
   </div>
@@ -41,7 +41,7 @@
   <p>Administratorem danych osobowych jest <b>Daniel Baranowski</b>, prowadzący jednoosobową działalność gospodarczą pod firmą Daniel Baranowski (marka BudujemyAI), ul. Ludwika Zamenhofa 26/4, 58-105 Świdnica, NIP 8842837406. We wszystkich sprawach dotyczących danych napisz na <a href="mailto:ai@baranowski.consulting">ai@baranowski.consulting</a>.</p>
 
   <h2>2. Strona czytnikmd.budujemyai.pl</h2>
-  <p><b>Logi serwera.</b> Stronę obsługuje firma hostingowa <b>Vercel Inc.</b> (440 N Barranca Ave #4133, Covina, CA 91723, USA). Jak każdy serwer WWW, przy każdym wejściu na stronę i każdym pobraniu pliku zapisuje ona techniczne informacje o zapytaniu: adres IP, datę i godzinę, adres otwartej podstrony lub pobranego pliku, rodzaj przeglądarki i systemu oraz kod odpowiedzi serwera.</p>
+  <p><b>Logi serwera.</b> Stronę obsługuje firma hostingowa <b>Vercel Inc.</b> (440 N Barranca Ave #4133, Covina, CA 91723, USA). Jak każdy serwer WWW, przy każdym wejściu na stronę, każdym pobraniu pliku i każdym pobraniu plików aplikacji na telefon (przy pierwszym otwarciu i przy aktualizacji) zapisuje ona techniczne informacje o zapytaniu: adres IP, datę i godzinę, adres otwartej podstrony lub pobranego pliku, rodzaj przeglądarki i systemu oraz kod odpowiedzi serwera.</p>
   <ul>
     <li><b>Cel:</b> dostarczenie strony i pliku, bezpieczeństwo, wykrywanie nadużyć i błędów.</li>
     <li><b>Podstawa:</b> mój prawnie uzasadniony interes w zapewnieniu działania i bezpieczeństwa strony (art. 6 ust. 1 lit. f RODO).</li>
@@ -53,18 +53,28 @@
   <p><b>Cookies i pamięć przeglądarki.</b> Strona nie używa cookies. Jeśli przełączysz motyw strony (jasny/ciemny), Twój wybór zapisuje się tylko w pamięci Twojej przeglądarki (localStorage), żeby przy kolejnej wizycie strona wyglądała tak samo. Ta informacja nie jest nigdzie wysyłana, a usuniesz ją, czyszcząc dane strony w przeglądarce.</p>
   <p><b>Bez zewnętrznych usług.</b> Strona nie korzysta z Google Analytics ani innej analityki, pikseli reklamowych, czcionek z Google Fonts ani skryptów z innych serwisów. Linki do innych stron (np. python.org, apache.org) prowadzą do serwisów, które mają własne zasady prywatności. Te strony dostają Twoje dane dopiero wtedy, gdy w taki link klikniesz.</p>
 
-  <h2>3. Aplikacja Czytnik MD</h2>
+  <h2>3. Aplikacja Czytnik MD na komputerze</h2>
   <p>Aplikacja działa wyłącznie na Twoim komputerze. Uruchamia mały serwer dostępny <b>tylko z tego komputera</b> (adres 127.0.0.1) i pokazuje pliki we własnym oknie, które korzysta z silnika <b>Microsoft Edge WebView2</b>. Awaryjnie, gdy WebView2 nie ma w systemie, pliki otwierają się w oknie przeglądarki Edge albo Chrome.</p>
   <ul>
     <li><b>Nie mam dostępu do niczego, co robisz w Aplikacji.</b> Aplikacja nie wysyła mi ani nikomu innemu Twoich plików, dopowiedzeń, ustawień ani informacji o tym, jak z niej korzystasz. Nie ma w niej analityki, kont ani aktualizacji „w tle”.</li>
     <li><b>Co zapisuje na Twoim komputerze:</b> folder z notatkami w pliku <code>ustawienia.json</code>; dopowiedzenia i wklejone obrazki w plikach <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok czytanych plików; wygląd, tempo przewijania i miejsce czytania w pamięci okna (profil w folderze <code>.profil-webview</code> albo <code>.profil</code> obok Aplikacji); rozmiar i położenie okna oraz stan ikony oka w pliku <code>okno.ini</code>. Wszystko to możesz w każdej chwili usunąć.</li>
+    <li><b>Zapisz jako:</b> nowy plik .md albo PDF zapisuje się tylko w miejscu, które wskażesz w oknie zapisu. Nic nie jest wysyłane.</li>
     <li><b>Ukrywanie przed nagrywaniem:</b> ikona oka prosi system Windows, żeby nie pokazywał okna czytnika w nagraniach, zrzutach i udostępnianiu ekranu. To ustawienie działa tylko na Twoim komputerze i niczego nie wysyła.</li>
     <li><b>Internet:</b> Aplikacja nie łączy się z internetem sama z siebie. Strona internetowa otworzy się tylko wtedy, gdy klikniesz link w czytanym pliku. Obrazki z internetu wpisane w plikach nie są pobierane.</li>
     <li><b>Silnik okna:</b> okno czytnika korzysta z Microsoft Edge WebView2 (awaryjnie z przeglądarki Edge albo Chrome). Te składniki mogą przesyłać swoim producentom dane diagnostyczne zgodnie z Twoimi ustawieniami systemu i przeglądarki. Microsoft i Google robią to jako odrębni administratorzy, na zasadach opisanych w ich politykach prywatności. Aplikacja tego nie zmienia ani nie rozszerza.</li>
     <li><b>Możesz to sprawdzić:</b> kod Aplikacji jest otwarty na licencji Apache 2.0 i dostajesz go w całości w paczce do pobrania.</li>
   </ul>
 
-  <h2>4. Kontakt e-mail</h2>
+  <h2>4. Aplikacja na telefonie (Android)</h2>
+  <p>Aplikacja na telefon to ta sama Aplikacja uruchamiana w przeglądarce Google Chrome pod adresem czytnikmd.budujemyai.pl/app i zainstalowana na ekranie telefonu. Jej pliki (kod i wygląd) pobiera się raz z serwera strony (zob. pkt 2) i zostają w pamięci telefonu, dzięki czemu działa bez internetu.</p>
+  <ul>
+    <li><b>Twoje pliki nie trafiają na serwer.</b> Aplikacja czyta tylko folder albo pliki, które sam wskażesz, i robi to na telefonie. Pliki udostępnione z innych aplikacji („Udostępnij → Czytnik MD”) przyjmuje mechanizm przeglądarki na Twoim telefonie, a nie serwer.</li>
+    <li><b>Co zapisuje na telefonie:</b> wskazanie wybranego folderu (żeby nie wybierać go za każdym razem; Android i tak prosi o potwierdzenie dostępu); dopowiedzenia w plikach <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok plików w tym folderze; kopie plików otwartych pojedynczo i ich dopowiedzenia w prywatnej pamięci aplikacji; ustawienia wyglądu, tempo i miejsce czytania w pamięci przeglądarki. Pliki zapisane przez „Zapisz jako” trafiają obok pliku źródłowego albo do folderu Pobrane.</li>
+    <li><b>Jak to usunąć:</b> odinstaluj aplikację albo w Chrome usuń dane strony czytnikmd.budujemyai.pl. Pliki w Twoim folderze (w tym pliki dopowiedzeń) zostają, dopóki sam ich nie usuniesz.</li>
+    <li><b>Przeglądarka:</b> Google Chrome może przesyłać Google dane diagnostyczne zgodnie z Twoimi ustawieniami. Google robi to jako odrębny administrator, na zasadach swojej polityki prywatności. Aplikacja tego nie zmienia ani nie rozszerza.</li>
+  </ul>
+
+  <h2>5. Kontakt e-mail</h2>
   <p>Jeśli napiszesz do mnie (np. z reklamacją, pytaniem albo zgłoszeniem błędu), przetwarzam Twój adres e-mail i to, co podasz w wiadomości.</p>
   <ul>
     <li><b>Cel i podstawa:</b> odpowiedź i prowadzenie korespondencji — mój prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO). Przy reklamacji — także wykonanie obowiązków z umowy i przepisów (art. 6 ust. 1 lit. b i c RODO).</li>
@@ -73,21 +83,21 @@
     <li>Podanie danych jest dobrowolne, ale bez adresu e-mail nie mogę odpowiedzieć.</li>
   </ul>
 
-  <h2>5. Czego nie robię</h2>
+  <h2>6. Czego nie robię</h2>
   <ul>
     <li>Nie sprzedaję danych i nie udostępniam ich innym firmom do ich własnych celów.</li>
     <li>Nie podejmuję wobec Ciebie zautomatyzowanych decyzji i nie profiluję Cię.</li>
     <li>Nie zapisuję Cię na newsletter ani do żadnej listy w związku z pobraniem Aplikacji.</li>
   </ul>
 
-  <h2>6. Twoje prawa</h2>
+  <h2>7. Twoje prawa</h2>
   <p>Masz prawo do dostępu do swoich danych i ich kopii, sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia danych w przypadkach przewidzianych w RODO. Masz też prawo do <b>sprzeciwu</b> wobec przetwarzania opartego na moim prawnie uzasadnionym interesie, z przyczyn związanych z Twoją szczególną sytuacją. Napisz na <a href="mailto:ai@baranowski.consulting">ai@baranowski.consulting</a>, a odpowiem w ciągu miesiąca. W przypadku logów serwera pamiętaj, że nie wiem, który wpis dotyczy Ciebie, więc do takiej prośby podaj adres IP i przybliżony czas wizyty.</p>
   <p>Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych, ul. Stanisława Moniuszki 1A, 00-014 Warszawa, <a href="https://uodo.gov.pl" rel="noopener">uodo.gov.pl</a>.</p>
 
-  <h2>7. Licencja Apache 2.0</h2>
+  <h2>8. Licencja Apache 2.0</h2>
   <p>Czytnik MD jest otwartym oprogramowaniem na licencji <b>Apache License, Version 2.0</b> (Copyright 2026 Daniel Baranowski, BudujemyAI). Możesz go bezpłatnie używać, zmieniać i rozpowszechniać na warunkach licencji, której pełny tekst jest w pliku <code>LICENSE</code> w paczce i na stronie <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">apache.org/licenses/LICENSE-2.0</a>. Jeśli rozpowszechniasz własną, zmienioną wersję Aplikacji, to Ty odpowiadasz za dane, które ona przetwarza. Ta polityka dotyczy wersji pobranej z tej strony.</p>
 
-  <h2>8. Zmiany polityki</h2>
+  <h2>9. Zmiany polityki</h2>
   <p>Jeśli zmieni się sposób działania strony albo Aplikacji, zaktualizuję tę politykę i podam na górze nową wersję i datę. Zasady pobierania i korzystania opisuje też <a href="regulamin">Regulamin</a>.</p>
 
   <footer class="stopka">

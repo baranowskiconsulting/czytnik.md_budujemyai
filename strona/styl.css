@@ -259,3 +259,15 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
 .okno-czytnika span:nth-child(2) { width: 80%; } .okno-czytnika span:nth-child(4) { width: 55%; }
 .okno-czytnika b { position: absolute; left: 6%; bottom: 7%; font-size: .62rem; font-weight: 600; color: #c4b8ff; background: rgba(167,150,255,.18); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
 @media (max-width: 560px) { .nagranie-porownanie { grid-template-columns: 1fr; } }
+
+/* wersja 1.2: telefon i „Zapisz jako” */
+.telefon-ramka { justify-self: center; width: min(100%, 300px); padding: 10px; border-radius: 38px; background: var(--screen); box-shadow: var(--shadow); }
+.telefon-ramka img { display: block; width: 100%; height: auto; border-radius: 30px; }
+.grid-3.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sec-head-drugi { margin-top: 36px; }
+.telefon-info { padding: 14px 16px; border-radius: 10px; background: var(--surface-2); display: grid; gap: 10px; font-size: .95rem; }
+.cta .btn-drugi { background: transparent; color: #f4f3ef; border-color: #55534d; }
+@media (max-width: 860px) {
+  .grid-3.grid-2 { grid-template-columns: 1fr; }
+  .telefon-ramka { width: min(100%, 260px); }
+}

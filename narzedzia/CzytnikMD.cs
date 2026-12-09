@@ -13,6 +13,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -22,8 +23,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Czytnik MD BudujemyAI")]
 [assembly: AssemblyCompany("BudujemyAI")]
 [assembly: AssemblyCopyright("Copyright 2026 Daniel Baranowski, BudujemyAI")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 static class Program
 {
@@ -239,11 +240,12 @@ class OknoCzytnika : Form
             }
         };
 
-        // wiadomosci ze strony: "ukryj:1", "ukryj:0", "stan"
+        // wiadomosci ze strony: "ukryj:1", "ukryj:0", "stan", "pdf:<folder>|<nazwa.pdf>"
         web.CoreWebView2.WebMessageReceived += delegate (object o, CoreWebView2WebMessageReceivedEventArgs e)
         {
             string w;
             try { w = e.TryGetWebMessageAsString(); } catch (Exception) { return; }
+            if (w.StartsWith("pdf:")) { ZapiszPdf(w.Substring(4)); return; }
             if (w == "ukryj:1") Ukryj(true);
             else if (w == "ukryj:0") Ukryj(false);
             WyslijStan();
@@ -290,6 +292,62 @@ class OknoCzytnika : Form
         }
         ustawienia["ukryte"] = ukryte ? "1" : "0";
         ZapiszUstawienia();
+    }
+
+    // "Zapisz jako PDF": systemowe okno zapisu, potem PDF z WebView2 (style @media print strony,
+    // z tlem motywu, bez naglowkow i stopek przegladarki, A4). CZYTNIK_PDF_TEST=<plik> pomija okno (testy).
+    void ZapiszPdf(string dane)
+    {
+        int i = dane.LastIndexOf('|');
+        string folder = i >= 0 ? dane.Substring(0, i) : "";
+        string nazwa = i >= 0 ? dane.Substring(i + 1) : dane;
+        foreach (char c in Path.GetInvalidFileNameChars()) nazwa = nazwa.Replace(c, ' ');
+        string cel = Environment.GetEnvironmentVariable("CZYTNIK_PDF_TEST");
+        if (string.IsNullOrEmpty(cel))
+        {
+            using (SaveFileDialog d = new SaveFileDialog())
+            {
+                d.Title = "Czytnik MD — zapisz jako PDF";
+                d.Filter = "PDF (*.pdf)|*.pdf";
+                d.FileName = nazwa;
+                d.OverwritePrompt = true;
+                if (folder.Length > 0 && Directory.Exists(folder)) d.InitialDirectory = folder;
+                if (d.ShowDialog(this) != DialogResult.OK) { Wyslij("pdf:anulowano"); return; }
+                cel = d.FileName;
+            }
+        }
+        try
+        {
+            CoreWebView2PrintSettings ust = web.CoreWebView2.Environment.CreatePrintSettings();
+            ust.ShouldPrintBackgrounds = true;
+            ust.ShouldPrintHeaderAndFooter = false;
+            // prawie A4 (209,6 x 296,9 mm), ale w pelnych pikselach CSS (792 x 1122): przy dokladnym A4 Chromium
+            // zostawia na prawej krawedzi marginesow pasek bez tla
+            ust.PageWidth = 8.25;
+            ust.PageHeight = 11.6875;
+            ust.MarginTop = 0; ust.MarginBottom = 0; ust.MarginLeft = 0; ust.MarginRight = 0; // marginesy daje @page w CSS
+            string plik = cel;
+            web.CoreWebView2.PrintToPdfAsync(plik, ust).ContinueWith(delegate (Task<bool> t)
+            {
+                if (!t.IsFaulted && t.Result) Wyslij("pdf:ok:" + plik);
+                else
+                {
+                    Program.Dziennik("PDF: " + (t.IsFaulted ? t.Exception.GetBaseException().ToString() : "PrintToPdfAsync = false"));
+                    Wyslij("pdf:blad:" + (t.IsFaulted ? t.Exception.GetBaseException().Message : "WebView2 nie zapisał pliku"));
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+        catch (Exception e)
+        {
+            Program.Dziennik("PDF: " + e);
+            Wyslij("pdf:blad:" + e.Message);
+        }
+    }
+
+    void Wyslij(string wiadomosc)
+    {
+        try { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString(wiadomosc); }
+        catch (Exception) { }
     }
 
     void WyslijStan()

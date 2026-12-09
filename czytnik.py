@@ -75,6 +75,39 @@ def wybierz_folder_okienkiem() -> str | None:
     return folder or None
 
 
+def wybierz_cel_zapisu(start: Path, nazwa: str) -> str | None:
+    """Systemowe okno „Zapisz jako” dla nowego pliku .md (domyślnie w folderze pliku źródłowego)."""
+    try:
+        import tkinter
+        from tkinter import filedialog
+    except ImportError:
+        return None
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    plik = filedialog.asksaveasfilename(
+        title="Czytnik MD — zapisz jako",
+        initialdir=str(start),
+        initialfile=nazwa,
+        defaultextension=".md",
+        filetypes=[("Markdown", "*.md")],
+        parent=root,
+    )
+    root.destroy()
+    return plik or None
+
+
+def zapisz_jako(cel: Path, tresc: str, zrodlo: Path) -> Path:
+    """Zapisuje złożony plik .md (zawsze z końcówką .md, więc nie trafi w .dopowiedzenia.json) — nie nadpisze źródła."""
+    if cel.suffix.lower() != ".md":
+        cel = cel.with_name(cel.name + ".md")
+    cel = cel.resolve()
+    if cel == zrodlo.resolve():
+        raise BladSciezki("nie można nadpisać pliku źródłowego — wybierz inną nazwę")
+    zapisz_atomowo(cel, tresc.encode("utf-8"))
+    return cel
+
+
 def wybierz_plik_okienkiem(start: Path | None) -> str | None:
     try:
         import tkinter
@@ -297,7 +330,7 @@ class Obsluga(BaseHTTPRequestHandler):
                     return self._blad(404, "nie ma takiego pliku")
                 surowe = md.read_bytes()
                 tekst = surowe.decode("utf-8-sig", errors="replace")
-                dane = {"tekst": tekst, "mtime": md.stat().st_mtime, "nazwa": md.stem}
+                dane = {"tekst": tekst, "mtime": md.stat().st_mtime, "nazwa": md.stem, "katalog": str(md.parent)}
                 dane.update(opis_sciezki(self.server.vault, md))
                 return self._json(dane)
             if sciezka == "/api/stan":
@@ -377,6 +410,26 @@ class Obsluga(BaseHTTPRequestHandler):
                 dane["plik"] = md.name
                 zapisz_atomowo(dp, json.dumps(dane, ensure_ascii=False, indent=1).encode("utf-8"))
                 return self._json({"ok": True, "mtime": dp.stat().st_mtime})
+            if sciezka == "/api/zapisz-jako":
+                dane = json.loads(cialo.decode("utf-8"))
+                if not isinstance(dane, dict) or not isinstance(dane.get("tresc"), str):
+                    raise ValueError("brak treści")
+                md = rozwiaz_md(self.server.vault, str(dane.get("obok", "")))
+                nazwa = Path(str(dane.get("nazwa") or md.stem + " (z dopowiedzeniami).md")).name
+                wynik: dict = {}
+
+                def okno_zapisu():
+                    wynik["plik"] = wybierz_cel_zapisu(md.parent, nazwa)
+
+                t = threading.Thread(target=okno_zapisu)
+                t.start()
+                t.join()
+                if not wynik.get("plik"):
+                    return self._json({"anulowano": True})
+                cel = zapisz_jako(Path(wynik["plik"]), dane["tresc"], md)
+                self.server.indeks.odswiez()
+                opis = opis_sciezki(self.server.vault, cel)
+                return self._json({"ok": True, "plik": opis["sciezka"], "wVaulcie": opis["wVaulcie"]})
             if sciezka == "/api/wybierz-plik":
                 wynik: dict = {}
 
