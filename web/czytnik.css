@@ -100,6 +100,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 .karta:hover { background: var(--tlo-hover); color: var(--tekst); }
 .karta.aktywna { background: var(--tlo-aktywne); color: var(--tekst-mocny); font-style: italic; cursor: default; }
+body.ciagniecie-karty, body.ciagniecie-karty * { user-select: none; cursor: grabbing !important; }
+.karta.przeciagana { position: relative; z-index: 5; background: var(--tlo-karty); color: var(--tekst-mocny); box-shadow: var(--cien); cursor: grabbing; }
 .karta .nazwa { overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
 .karta:not(:has(.zamknij-karte)) { padding-right: 12px; }
 .zamknij-karte {

@@ -585,19 +585,73 @@
     K.lista.forEach((p, i) => {
       const k = document.createElement("div");
       k.className = "karta" + (i === K.akt ? " aktywna" : "");
-      k.title = p;
+      k.title = p + (K.lista.length > 1 ? "\nPrzeciągnij, żeby zmienić kolejność" : "");
+      k.dataset.sciezka = p;
       k.innerHTML = '<span class="nazwa"></span>' + (K.lista.length > 1 ? '<button class="zamknij-karte" title="Zamknij kartę (Ctrl+W)">×</button>' : "");
       k.querySelector(".nazwa").textContent = nazwaPliku(p);
       k.addEventListener("click", (e) => {
+        if (przeciagnieta) return; // koniec przeciągania to nie kliknięcie
         if (e.target.closest(".zamknij-karte")) { zamknijKarte(i); return; }
         if (i !== K.akt) idzDo(p);
       });
       k.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
       k.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); zamknijKarte(i); } });
+      k.addEventListener("pointerdown", (e) => zacznijPrzeciaganie(e, k));
       cel.appendChild(k);
     });
     const akt = cel.querySelector(".aktywna");
     if (akt) akt.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // Zmiana kolejności kart: złap kartę lewym przyciskiem i przesuń w prawo albo w lewo.
+  // Karta jedzie za kursorem, a sąsiednie przeskakują, gdy kursor minie ich środek. Ruch i puszczenie
+  // śledzimy w całym oknie: przycisk można puścić także poza rzędem kart.
+  let ciagnieta = null, przeciagnieta = false;
+
+  function zacznijPrzeciaganie(e, k) {
+    if (e.button !== 0 || K.lista.length < 2 || e.target.closest(".zamknij-karte")) return;
+    ciagnieta = { k, id: e.pointerId, startX: e.clientX, ruszona: false };
+    window.addEventListener("pointermove", ruchKarty);
+    window.addEventListener("pointerup", puscKarte);
+    window.addEventListener("pointercancel", puscKarte);
+  }
+
+  function ruchKarty(e) {
+    const C = ciagnieta;
+    if (!C || e.pointerId !== C.id) return;
+    if (!C.ruszona) {
+      if (Math.abs(e.clientX - C.startX) < 5) return; // drobne drgnięcie = zwykłe kliknięcie
+      C.ruszona = true;
+      C.k.classList.add("przeciagana");
+      document.body.classList.add("ciagniecie-karty");
+    }
+    const przed = C.k.offsetLeft;
+    const srodek = (el) => el.getBoundingClientRect().left + el.offsetWidth / 2;
+    // przy szybkim ruchu karta może minąć kilka sąsiednich naraz
+    // (przestawiamy sąsiadów, a nie samą kartę, żeby przeglądarka nie zgubiła jej w trakcie ruchu)
+    while (C.k.nextElementSibling && e.clientX > srodek(C.k.nextElementSibling)) C.k.before(C.k.nextElementSibling);
+    while (C.k.previousElementSibling && e.clientX < srodek(C.k.previousElementSibling)) C.k.after(C.k.previousElementSibling);
+    C.startX += C.k.offsetLeft - przed; // karta zostaje pod kursorem po przeskoku
+    C.k.style.transform = "translateX(" + (e.clientX - C.startX) + "px)";
+  }
+
+  function puscKarte(e) {
+    const C = ciagnieta;
+    if (!C || e.pointerId !== C.id) return;
+    ciagnieta = null;
+    window.removeEventListener("pointermove", ruchKarty);
+    window.removeEventListener("pointerup", puscKarte);
+    window.removeEventListener("pointercancel", puscKarte);
+    if (!C.ruszona) return;
+    przeciagnieta = true;
+    setTimeout(() => { przeciagnieta = false; }, 0);
+    C.k.classList.remove("przeciagana");
+    document.body.classList.remove("ciagniecie-karty");
+    C.k.style.transform = "";
+    K.lista = [...$("karty-lista").children].map((x) => x.dataset.sciezka);
+    K.akt = Math.max(0, K.lista.indexOf(S.sciezka));
+    zapiszKarty();
+    rysujKarty();
   }
 
   function pokazMenuPliku(x, y, sciezka) {

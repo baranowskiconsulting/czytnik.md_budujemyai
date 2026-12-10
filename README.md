@@ -18,7 +18,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 - **Spis treści** po lewej (stały panel z nagłówkami, bieżąca część podświetlona) i **drzewo plików** po prawej z wyszukiwarką. Każdy panel chowasz przyciskiem **−**, a przywracasz ikoną w pasku u góry; szerokość kolumny „pełna” rozciąga tekst na całe okno.
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
 - **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
-- **Karty**: prawy przycisk na pliku w liście → *Otwórz w nowej karcie* (albo Ctrl+klik / środkowy przycisk, także na linkach `[[...]]`). Karty są na górze okna, kliknięcie przełącza plik, każda pamięta miejsce czytania; `Ctrl+Tab` / `Ctrl+Shift+Tab` przełącza, `Ctrl+W` albo × zamyka. Karty zostają po ponownym uruchomieniu (na telefonie jeden plik naraz).
+- **Karty**: prawy przycisk na pliku w liście → *Otwórz w nowej karcie* (albo Ctrl+klik / środkowy przycisk, także na linkach `[[...]]`). Karty są na górze okna, kliknięcie przełącza plik, każda pamięta miejsce czytania; `Ctrl+Tab` / `Ctrl+Shift+Tab` przełącza, `Ctrl+W` albo × zamyka, a kolejność zmieniasz, przeciągając kartę myszą w lewo albo w prawo. Karty zostają po ponownym uruchomieniu (na telefonie jeden plik naraz).
 - **Odświeżanie na żywo**: gdy plik zmieni się na dysku (np. poprawi go Claude), czytnik odświeża widok i zostaje w tym samym miejscu.
 - **Pamięta** miejsce czytania w każdym pliku, rozmiar tekstu, szerokość kolumny i tempo.
 
@@ -61,6 +61,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `Ctrl+klik` | plik z listy albo link `[[...]]` w nowej karcie (też środkowy przycisk myszy) |
 | `Ctrl+Tab` | następna karta (`Ctrl+Shift+Tab` — poprzednia) |
 | `Ctrl+W` | zamknij kartę (też × albo środkowy przycisk na karcie) |
+| przeciągnij kartę | zmiana kolejności kart |
 | `?` | ściąga skrótów |
 
 ## Jak to działa
