@@ -821,12 +821,13 @@
   }
 
   // Jedyna droga zapisu dopowiedzeń: świeży stan z dysku → zmiana → zapis.
-  // id = dopowiedzenie, którego dotyczy zmiana; do historii (Cofnij / Ponów) trafia jego wersja przed i po.
-  async function zmienDopowiedzenia(zmiana, id, bezHistorii) {
+  // ids = dopowiedzenie (albo lista, albo "*" = wszystkie), których dotyczy zmiana; do historii (Cofnij / Ponów)
+  // trafia wersja każdego z nich przed i po zmianie.
+  async function zmienDopowiedzenia(zmiana, ids, bezHistorii, opis) {
     const swieze = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka)));
-    const przed = id ? wersjaDop(swieze, id) : null;
+    const lista = ids === "*" ? swieze.dopowiedzenia.map((d) => d.id) : ids ? [].concat(ids) : [];
+    const przed = lista.map((id) => wersjaDop(swieze, id));
     zmiana(swieze);
-    const po = id ? wersjaDop(swieze, id) : null;
     const odp = await api("api/dopowiedzenia?sciezka=" + q(S.sciezka), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -834,17 +835,20 @@
     });
     swieze.mtime = odp.mtime;
     S.dop = swieze;
-    if (id && !bezHistorii && JSON.stringify(przed) !== JSON.stringify(po)) {
+    const zmiany = lista.map((id, i) => ({ id, przed: przed[i], po: wersjaDop(swieze, id) }))
+      .filter((x) => JSON.stringify(x.przed) !== JSON.stringify(x.po));
+    if (zmiany.length && !bezHistorii) {
       const h = historia();
-      h.cofnij.push({ id, przed, po, opis: !przed ? "dodanie dopowiedzenia" : !po ? "usunięcie dopowiedzenia" : "edycja dopowiedzenia" });
+      const z = zmiany[0];
+      h.cofnij.push({ zmiany, opis: opis || (!z.przed ? "dodanie dopowiedzenia" : !z.po ? "usunięcie dopowiedzenia" : "edycja dopowiedzenia") });
       h.ponow = [];
     }
     odswiezPrzyciskiHistorii();
   }
 
-  // ------------------------------------------------------------------ cofnij / ponów (Alt+Q / Alt+W)
-  // Każdy plik ma własną historię na czas działania czytnika, bez limitu kroków. Krok pamięta wersję jednego
-  // dopowiedzenia przed i po zmianie; obrazki są współdzielone (te same napisy data:), a nie kopiowane.
+  // ------------------------------------------------------------------ cofnij / ponów (Alt+Q / Alt+E)
+  // Każdy plik ma własną historię na czas działania czytnika, bez limitu kroków. Krok pamięta wersje dopowiedzeń
+  // (jednego albo wszystkich przy „usuń wszystkie”) przed i po zmianie; obrazki są współdzielone, a nie kopiowane.
   // Cofnięcie przywraca tę wersję w aktualnym pliku z dysku, więc nie kasuje innych zmian.
   const HISTORIA = new Map();
   function historia() {
@@ -881,7 +885,8 @@
     if (!krok) { toast(wstecz ? "Nie ma czego cofnąć" : "Nie ma czego ponowić"); return; }
     historiaZajeta = true;
     try {
-      await zmienDopowiedzenia((s) => ustawWersjeDop(s, krok.id, wstecz ? krok.przed : krok.po), krok.id, true);
+      await zmienDopowiedzenia((s) => { for (const x of krok.zmiany) ustawWersjeDop(s, x.id, wstecz ? x.przed : x.po); },
+        krok.zmiany.map((x) => x.id), true);
       (wstecz ? h.ponow : h.cofnij).push(krok);
       wstawDopowiedzenia();
       toast((wstecz ? "Cofnięto: " : "Ponowiono: ") + krok.opis);
@@ -900,16 +905,58 @@
     $("btn-cofnij").disabled = !h.cofnij.length;
     $("btn-ponow").disabled = !h.ponow.length;
     $("btn-cofnij").title = h.cofnij.length ? "Cofnij: " + h.cofnij[h.cofnij.length - 1].opis + " (Alt+Q)" : "Cofnij zmianę dopowiedzeń (Alt+Q)";
-    $("btn-ponow").title = h.ponow.length ? "Ponów: " + h.ponow[h.ponow.length - 1].opis + " (Alt+W)" : "Ponów zmianę dopowiedzeń (Alt+W)";
+    $("btn-ponow").title = h.ponow.length ? "Ponów: " + h.ponow[h.ponow.length - 1].opis + " (Alt+E)" : "Ponów zmianę dopowiedzeń (Alt+E)";
   }
 
   // przewiń do dopowiedzenia (albo do jego akapitu, gdy po cofnięciu zniknęło) i mrugnij nim
   function pokazMiejsceDop(krok) {
-    const el = $("tresc").querySelector('.dopowiedzenie[data-id="' + CSS.escape(krok.id) + '"]');
+    const x = krok.zmiany[0];
+    const el = $("tresc").querySelector('.dopowiedzenie[data-id="' + CSS.escape(x.id) + '"]');
     if (el) { przewinDo(el); mrugnij(el); return; }
-    const w = krok.przed || krok.po;
+    const w = x.przed || x.po;
     const k = w ? przypnij(w.d) : null;
     if (k !== null) przewinDo(k < 0 ? S.szczelinaStart : S.bloki[k].el);
+  }
+
+  // kosz w kolumnie dopowiedzeń: usuń wszystkie (po potwierdzeniu); cofa to strzałka ← / Alt+Q
+  async function usunWszystkieDop() {
+    if (!S.sciezka || historiaZajeta) return;
+    if (S.edytor) { toast("Najpierw zapisz albo anuluj dopowiedzenie", true); return; }
+    const ile = S.dop.dopowiedzenia.length;
+    if (!ile) { toast("Ten plik nie ma dopowiedzeń"); return; }
+    if (!(await potwierdz("Czy na pewno chcesz usunąć wszystkie swoje dopowiedzenia?",
+      "W tym pliku: " + ile + ". Zmianę cofniesz strzałką ← albo Alt+Q."))) return;
+    try {
+      await zmienDopowiedzenia((s) => { s.dopowiedzenia = []; s.obrazy = {}; }, "*", false, "usunięcie wszystkich dopowiedzeń");
+      wstawDopowiedzenia();
+      toast("Usunięto wszystkie dopowiedzenia — cofniesz to Alt+Q");
+    } catch (e) { toast("Nie udało się usunąć: " + e.message, true); }
+  }
+
+  // okno z pytaniem i przyciskami Tak / Nie; domyślnie zaznaczone „Nie”, Esc = Nie
+  function potwierdz(pytanie, podpis) {
+    return new Promise((ok) => {
+      const o = $("potwierdz");
+      $("potwierdz-tekst").textContent = pytanie;
+      $("potwierdz-podp").textContent = podpis || "";
+      o.hidden = false;
+      $("potwierdz-nie").focus();
+      const koniec = (wynik) => {
+        o.hidden = true;
+        $("potwierdz-tak").removeEventListener("click", tak);
+        $("potwierdz-nie").removeEventListener("click", nie);
+        o.removeEventListener("keydown", klawisz);
+        o.removeEventListener("click", tlo);
+        ok(wynik);
+      };
+      const tak = () => koniec(true), nie = () => koniec(false);
+      const klawisz = (e) => { if (e.key === "Escape") { e.preventDefault(); koniec(false); } };
+      const tlo = (e) => { if (e.target === o) koniec(false); };
+      $("potwierdz-tak").addEventListener("click", tak);
+      $("potwierdz-nie").addEventListener("click", nie);
+      o.addEventListener("keydown", klawisz);
+      o.addEventListener("click", tlo);
+    });
   }
 
   function mrugnij(el) {
@@ -927,6 +974,7 @@
     lista.innerHTML = "";
     S.wpisyDop = [];
     const elementy = [...$("tresc").querySelectorAll(".dopowiedzenie[data-id]")];
+    $("btn-usun-wszystkie").disabled = !S.dop.dopowiedzenia.length;
     if (!elementy.length) {
       lista.innerHTML = '<div class="spis-pusto">' + (S.dane ? "Ten plik nie ma dopowiedzeń. Dodaj je przyciskiem + między akapitami albo klawiszem N." : "Otwórz plik, żeby zobaczyć jego dopowiedzenia.") + "</div>";
       return;
@@ -1476,6 +1524,7 @@
     $("btn-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
     $("zwin-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
     $("btn-cofnij").addEventListener("click", () => krokHistorii(true));
+    $("btn-usun-wszystkie").addEventListener("click", (e) => { e.stopPropagation(); usunWszystkieDop(); });
     $("btn-ponow").addEventListener("click", () => krokHistorii(false));
     $("zwin-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("zwin-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
@@ -1578,11 +1627,12 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (!$("potwierdz").hidden) return; // okno Tak / Nie obsługuje własne klawisze
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.ctrlKey || e.metaKey || e.altKey) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); pokazZapis(); return; }
         if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); nastepnaKarta(e.shiftKey ? -1 : 1); return; }
-        if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyQ" || e.code === "KeyW")) { e.preventDefault(); krokHistorii(e.code === "KeyQ"); return; }
+        if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyQ" || e.code === "KeyE")) { e.preventDefault(); krokHistorii(e.code === "KeyQ"); return; }
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "w") { e.preventDefault(); zamknijKarte(K.akt); return; }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
           e.preventDefault();

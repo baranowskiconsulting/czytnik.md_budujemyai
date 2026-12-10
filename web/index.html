@@ -87,10 +87,13 @@
   <aside class="dop-panel" id="dop-panel" aria-label="Lista dopowiedzeń">
     <div class="spis-gora">
       <span class="tytul">Dopowiedzenia</span>
+      <button class="zwin historia kosz" id="btn-usun-wszystkie" title="Usuń wszystkie dopowiedzenia (cofniesz Alt+Q)" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+      </button>
       <button class="zwin historia" id="btn-cofnij" title="Cofnij zmianę dopowiedzeń (Alt+Q)" disabled>
         <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
       </button>
-      <button class="zwin historia" id="btn-ponow" title="Ponów zmianę dopowiedzeń (Alt+W)" disabled>
+      <button class="zwin historia" id="btn-ponow" title="Ponów zmianę dopowiedzeń (Alt+E)" disabled>
         <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
       <button class="zwin" id="zwin-dop" title="Schowaj listę dopowiedzeń (R)">−</button>
@@ -144,7 +147,7 @@
     <dt>T</dt><dd>szukaj w plikach i lista plików — pokaż / schowaj</dd>
     <dt>F</dt><dd>tryb skupienia (bez paneli)</dd>
     <dt>P</dt><dd>jasny / ciemny</dd>
-    <dt>Alt+Q / Alt+W</dt><dd>cofnij / ponów zmianę dopowiedzeń (dodanie, edycja, usunięcie)</dd>
+    <dt>Alt+Q / Alt+E</dt><dd>cofnij / ponów zmianę dopowiedzeń (dodanie, edycja, usunięcie, także „usuń wszystkie” koszem)</dd>
     <dt>ikona oka</dt><dd>ukryj okno przed nagrywaniem ekranu (np. OBS) — Ty widzisz je dalej</dd>
     <dt>Home / End</dt><dd>początek / koniec</dd>
     <dt>Ctrl+F</dt><dd>szukaj w plikach</dd>
@@ -160,7 +163,7 @@
     <dt>▶</dt><dd>start / stop przewijania (ekran nie gaśnie, gdy tekst się przesuwa)</dd>
     <dt>− +</dt><dd>wolniej / szybciej, także w trakcie przewijania; suwak między nimi</dd>
     <dt>ołówek</dt><dd>nowe dopowiedzenie w miejscu czytania; „Dodaj obrazek” bierze zdjęcie z galerii albo aparatu</dd>
-    <dt>ikony u góry</dt><dd>spis treści, lista dopowiedzeń (z cofaniem ← i ponawianiem →), pliki z wyszukiwarką, otwieranie (folder albo plik), zapis, tekst, motyw</dd>
+    <dt>ikony u góry</dt><dd>spis treści, lista dopowiedzeń (kosz usuwa wszystkie, ← cofa, → ponawia), pliki z wyszukiwarką, otwieranie (folder albo plik), zapis, tekst, motyw</dd>
     <dt>stuknięcie obok</dt><dd>chowa wysunięty spis albo listę plików</dd>
     <dt>strzałka w dół</dt><dd>zapisz jako: nowy .md z dopowiedzeniami albo PDF (przez Drukuj → Zapisz jako PDF)</dd>
     <dt>obrazek</dt><dd>stuknij, żeby powiększyć</dd>
@@ -172,6 +175,14 @@
 <div class="menu-pliku" id="menu-pliku" role="menu" hidden>
   <button data-akcja="tu" role="menuitem">Otwórz</button>
   <button data-akcja="nowa" role="menuitem">Otwórz w nowej karcie<span>Ctrl+klik</span></button>
+</div>
+
+<div class="potwierdz-tlo" id="potwierdz" hidden>
+  <div class="potwierdz" role="alertdialog" aria-modal="true" aria-labelledby="potwierdz-tekst">
+    <p class="pytanie" id="potwierdz-tekst"></p>
+    <p class="podp" id="potwierdz-podp"></p>
+    <div class="dol"><button class="przycisk" id="potwierdz-nie">Nie</button><button class="przycisk usun" id="potwierdz-tak">Tak</button></div>
+  </div>
 </div>
 
 <div class="podglad" id="podglad" hidden><img id="podglad-img" alt=""></div>

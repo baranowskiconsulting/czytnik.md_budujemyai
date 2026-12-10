@@ -23,8 +23,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Czytnik MD BudujemyAI")]
 [assembly: AssemblyCompany("BudujemyAI")]
 [assembly: AssemblyCopyright("Copyright 2026 Daniel Baranowski, BudujemyAI")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 
 static class Program
 {
