@@ -504,7 +504,17 @@
     el.innerHTML = IK_PLIK + '<span class="nazwa"></span>' + (zFolderem ? '<span class="folder-w"></span>' : "");
     el.querySelector(".nazwa").textContent = nazwa;
     if (zFolderem) el.querySelector(".folder-w").textContent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
-    el.addEventListener("click", () => { idzDo(p); if (TELEFON.matches) wysun(null); });
+    el.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey) otworzWKarcie(p, true); else idzDo(p);
+      if (TELEFON.matches) wysun(null);
+    });
+    el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }); // bez autoprzewijania kółkiem
+    el.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); otworzWKarcie(p, true); } });
+    el.addEventListener("contextmenu", (e) => {
+      if (TELEFON.matches) return; // na telefonie jeden plik naraz (karty są schowane)
+      e.preventDefault();
+      pokazMenuPliku(e.clientX, e.clientY, p);
+    });
     return el;
   }
 
@@ -528,6 +538,78 @@
     }
   }
 
+  // ------------------------------------------------------------------ karty (kilka plików naraz)
+  // Lista ścieżek plików w kartach i numer aktywnej. Aktywna karta = plik w S.sciezka; otworz() ustawia
+  // kartę po wczytaniu pliku. Na telefonie rząd kart jest schowany (jeden plik naraz).
+  const K = { lista: LS.get("karty", []).filter((x) => typeof x === "string"), akt: LS.get("kartaAkt", 0), nowa: false };
+
+  function zapiszKarty() { LS.set("karty", K.lista); LS.set("kartaAkt", K.akt); }
+
+  function ustawKarte(sciezka) {
+    const jest = K.lista.indexOf(sciezka);
+    if (jest >= 0) K.akt = jest; // plik już ma kartę — przełącz zamiast dublować
+    else if (K.nowa || !K.lista.length) { K.akt = K.lista.length ? K.akt + 1 : 0; K.lista.splice(K.akt, 0, sciezka); }
+    else K.lista[Math.min(K.akt, K.lista.length - 1)] = sciezka;
+    K.akt = Math.max(0, Math.min(K.akt, K.lista.length - 1));
+    K.nowa = false;
+    zapiszKarty();
+    rysujKarty();
+  }
+
+  function otworzWKarcie(sciezka, nowa, naglowek) {
+    if (nowa && !TELEFON.matches && !K.lista.includes(sciezka)) K.nowa = true;
+    idzDo(sciezka, naglowek);
+  }
+
+  function zamknijKarte(i) {
+    if (K.lista.length <= 1 || i < 0 || i >= K.lista.length) return;
+    const aktywna = i === K.akt;
+    K.lista.splice(i, 1);
+    if (i < K.akt || K.akt >= K.lista.length) K.akt = Math.max(0, K.akt - 1);
+    if (aktywna) K.akt = Math.min(i, K.lista.length - 1);
+    zapiszKarty();
+    rysujKarty();
+    if (aktywna) idzDo(K.lista[K.akt]);
+  }
+
+  function nastepnaKarta(krok) {
+    if (K.lista.length < 2) return;
+    idzDo(K.lista[(K.akt + krok + K.lista.length) % K.lista.length]);
+  }
+
+  const nazwaPliku = (p) => p.split(/[\\/]/).pop().replace(/\.md$/i, "");
+
+  function rysujKarty() {
+    const cel = $("karty-lista");
+    cel.innerHTML = "";
+    K.lista.forEach((p, i) => {
+      const k = document.createElement("div");
+      k.className = "karta" + (i === K.akt ? " aktywna" : "");
+      k.title = p;
+      k.innerHTML = '<span class="nazwa"></span>' + (K.lista.length > 1 ? '<button class="zamknij-karte" title="Zamknij kartę (Ctrl+W)">×</button>' : "");
+      k.querySelector(".nazwa").textContent = nazwaPliku(p);
+      k.addEventListener("click", (e) => {
+        if (e.target.closest(".zamknij-karte")) { zamknijKarte(i); return; }
+        if (i !== K.akt) idzDo(p);
+      });
+      k.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
+      k.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); zamknijKarte(i); } });
+      cel.appendChild(k);
+    });
+    const akt = cel.querySelector(".aktywna");
+    if (akt) akt.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function pokazMenuPliku(x, y, sciezka) {
+    const m = $("menu-pliku");
+    m.dataset.sciezka = sciezka;
+    m.hidden = false;
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + "px";
+    m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
+  }
+  const schowajMenuPliku = () => { $("menu-pliku").hidden = true; };
+
   // ------------------------------------------------------------------ otwieranie plików
   function idzDo(sciezka, naglowek) {
     let h = "p=" + q(sciezka).replace(/%2F/g, "/");
@@ -542,7 +624,7 @@
   }
 
   async function otworz(sciezka, naglowek) {
-    if (S.edytor && !zamknijEdytor(false)) return;
+    if (S.edytor && !zamknijEdytor(false)) { K.nowa = false; return; }
     const tenSam = S.dane && sciezka === S.sciezka;
     if (S.sciezka && !tenSam) { clearTimeout(zapisPozycji); zapiszPozycjeTeraz(); }
     stop();
@@ -550,6 +632,7 @@
     try {
       dane = await api("api/plik?sciezka=" + q(sciezka));
     } catch (e) {
+      K.nowa = false;
       toast(e.status === 404 ? "Nie ma takiego pliku: " + sciezka : "Nie udało się otworzyć: " + e.message, true);
       return;
     }
@@ -559,8 +642,7 @@
     try { S.dop = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka))); }
     catch (e) { S.dop = normalizujDop({}); toast("Nie udało się wczytać dopowiedzeń: " + e.message, true); }
     LS.set("ostatni", S.sciezka);
-    $("tytul-karty").textContent = dane.nazwa;
-    $("karta").title = dane.sciezka;
+    ustawKarte(S.sciezka);
     document.title = dane.nazwa + " — Czytnik MD";
     const czesci = TELEFON.matches ? dane.czesci.slice(-1) : dane.czesci; // telefon: tylko nazwa pliku
     $("okruszki").innerHTML = czesci.map((c, i) => (i === czesci.length - 1 ? "<b>" + esc(c) + "</b>" : esc(c))).join('<span class="sep">\\</span>');
@@ -1163,6 +1245,23 @@
     $(id).hidden = !$(id).hidden;
   }
 
+  // link [[...]] albo względny link do pliku .md w tekście; nowa = w nowej karcie
+  function otworzLink(a, nowa) {
+    if (a.classList.contains("wikilink")) {
+      const [plik, nagl] = a.dataset.cel.split("#");
+      if (!plik) { const h = znajdzNaglowek(nagl || ""); if (h) przewinDo(h); return; }
+      const cel = znajdzNotatke(plik);
+      if (cel) otworzWKarcie(cel, nowa, nagl); else toast("Nie ma takiego pliku: " + plik, true);
+      return;
+    }
+    const [plik, nagl] = a.dataset.wzgledny.split("#");
+    if (!/\.md$/i.test(plik)) { toast("Ten czytnik otwiera tylko pliki .md", true); return; }
+    const czesci = (folderBiezacy() + plik).split("/");
+    const wynik = [];
+    for (const c of czesci) { if (c === "..") wynik.pop(); else if (c && c !== ".") wynik.push(c); }
+    otworzWKarcie(wynik.join("/"), nowa, nagl);
+  }
+
   // ------------------------------------------------------------------ zdarzenia
   function podlacz() {
     $("btn-graj").addEventListener("click", przelaczGranie);
@@ -1233,26 +1332,34 @@
       if (img && !e.target.closest(".dop-edytor")) { $("podglad-img").src = img.src; $("podglad").hidden = false; return; }
       const a = e.target.closest("a");
       if (!a) return;
-      if (a.classList.contains("wikilink")) {
+      if (a.classList.contains("wikilink") || a.dataset.wzgledny) {
         e.preventDefault();
-        const [plik, nagl] = a.dataset.cel.split("#");
-        if (!plik) { const h = znajdzNaglowek(nagl || ""); if (h) przewinDo(h); return; }
-        const cel = znajdzNotatke(plik);
-        if (cel) idzDo(cel, nagl); else toast("Nie ma takiego pliku: " + plik, true);
-      } else if (a.dataset.wzgledny) {
-        e.preventDefault();
-        const [plik, nagl] = a.dataset.wzgledny.split("#");
-        if (!/\.md$/i.test(plik)) { toast("Ten czytnik otwiera tylko pliki .md", true); return; }
-        const czesci = (folderBiezacy() + plik).split("/");
-        const wynik = [];
-        for (const c of czesci) { if (c === "..") wynik.pop(); else if (c && c !== ".") wynik.push(c); }
-        idzDo(wynik.join("/"), nagl);
+        otworzLink(a, e.ctrlKey || e.metaKey);
       } else if ((a.getAttribute("href") || "").startsWith("#")) {
         e.preventDefault();
         const h = document.getElementById(a.getAttribute("href").slice(1)) || znajdzNaglowek(decodeURIComponent(a.getAttribute("href").slice(1)));
         if (h) przewinDo(h);
       }
     });
+
+    // środkowy przycisk na linku do pliku = nowa karta (a nie okno przeglądarki)
+    $("tresc").addEventListener("auxclick", (e) => {
+      const a = e.button === 1 && e.target.closest("a.wikilink, a[data-wzgledny]");
+      if (a) { e.preventDefault(); otworzLink(a, true); }
+    });
+
+    // menu prawego przycisku na pliku
+    $("menu-pliku").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-akcja]");
+      if (!b) return;
+      const p = $("menu-pliku").dataset.sciezka;
+      schowajMenuPliku();
+      otworzWKarcie(p, b.dataset.akcja === "nowa");
+    });
+    document.addEventListener("mousedown", (e) => { if (!e.target.closest("#menu-pliku")) schowajMenuPliku(); });
+    $("drzewo-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
+    window.addEventListener("blur", schowajMenuPliku);
+    window.addEventListener("resize", schowajMenuPliku);
 
     document.addEventListener("mousemove", uspokojWkrotce, { passive: true });
     window.addEventListener("resize", () => { pokazLinieCzytania(); aktualizujInfo(); });
@@ -1270,6 +1377,8 @@
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.ctrlKey || e.metaKey || e.altKey) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); pokazZapis(); return; }
+        if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); nastepnaKarta(e.shiftKey ? -1 : 1); return; }
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "w") { e.preventDefault(); zamknijKarte(K.akt); return; }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
           e.preventDefault();
           if (document.body.classList.contains("bez-drzewa")) przelaczPanel("bez-drzewa", "btn-drzewo");
@@ -1298,7 +1407,8 @@
       else if (k === "Home") { $("przewijak").scrollTop = 0; P.pozycja = 0; }
       else if (k === "End") { const p = $("przewijak"); p.scrollTop = p.scrollHeight; }
       else if (k === "Escape") {
-        if (!$("podglad").hidden) $("podglad").hidden = true;
+        if (!$("menu-pliku").hidden) schowajMenuPliku();
+        else if (!$("podglad").hidden) $("podglad").hidden = true;
         else if ([...document.querySelectorAll(".okienko")].some((o) => !o.hidden)) for (const o of document.querySelectorAll(".okienko")) o.hidden = true;
         else if (document.body.classList.contains("skupienie")) document.body.classList.remove("skupienie");
         else obsluzony = false;
@@ -1326,7 +1436,11 @@
     }
     podlacz();
     wczytajDrzewo(false);
-    if (location.hash.length > 1) otworzZHasha();
+    if (TELEFON.matches) K.lista = K.lista.slice(K.akt, K.akt + 1); // telefon: jeden plik naraz
+    rysujKarty();
+    const zAdresu = new URLSearchParams(location.hash.slice(1)).get("p");
+    if (zAdresu) { if (K.lista.length && !K.lista.includes(zAdresu)) K.nowa = true; otworzZHasha(); }
+    else if (K.lista.length) idzDo(K.lista[Math.min(K.akt, K.lista.length - 1)]);
     else if (LS.get("ostatni", null)) idzDo(LS.get("ostatni", null));
     setInterval(sprawdzZmiany, 3000);
   }

@@ -12,7 +12,7 @@
 
 <header class="gora">
   <div class="karty">
-    <div class="karta" id="karta"><span id="tytul-karty">Czytnik MD</span></div>
+    <div class="karty-lista" id="karty-lista"></div>
     <div class="odstep"></div>
   </div>
   <div class="okruszki-rzad">
@@ -131,6 +131,10 @@
     <dt>Home / End</dt><dd>początek / koniec</dd>
     <dt>Ctrl+F</dt><dd>szukaj w plikach</dd>
     <dt>Ctrl+S</dt><dd>zapisz jako: nowy .md z dopowiedzeniami albo PDF</dd>
+    <dt>prawy przycisk</dt><dd>na pliku w liście: Otwórz / Otwórz w nowej karcie</dd>
+    <dt>Ctrl+klik</dt><dd>plik z listy albo link [[...]] w nowej karcie (też środkowy przycisk myszy)</dd>
+    <dt>Ctrl+Tab</dt><dd>następna karta (z Shift: poprzednia)</dd>
+    <dt>Ctrl+W</dt><dd>zamknij kartę (też × albo środkowy przycisk na karcie)</dd>
   </dl>
   <h3 class="pomoc-dotyk">Jak używać na telefonie</h3>
   <dl class="pomoc-dotyk">
@@ -144,6 +148,11 @@
     <dt>Udostępnij</dt><dd>w innej aplikacji (Pliki, Dysk, Obsidian) wybierz „Czytnik MD”, a plik otworzy się tutaj</dd>
   </dl>
   <p class="pomoc-klawisze">Dopowiedzenie dodasz też przyciskiem <b>+</b>, który pojawia się po najechaniu myszą między akapity. Zapisuje się w pliku <code>&lt;nazwa&gt;.dopowiedzenia.json</code> obok pliku .md — sam plik .md się nie zmienia.</p>
+</div>
+
+<div class="menu-pliku" id="menu-pliku" role="menu" hidden>
+  <button data-akcja="tu" role="menuitem">Otwórz</button>
+  <button data-akcja="nowa" role="menuitem">Otwórz w nowej karcie<span>Ctrl+klik</span></button>
 </div>
 
 <div class="podglad" id="podglad" hidden><img id="podglad-img" alt=""></div>

@@ -91,13 +91,32 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 
 .gora { background: var(--tlo-gora); border-bottom: 1px solid var(--ramka); user-select: none; }
 .karty { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; }
+.karty-lista { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.karty-lista::-webkit-scrollbar { display: none; }
 .karty .odstep { flex: 1; }
 .karta {
-  display: flex; align-items: center; height: 28px; max-width: 360px; padding: 0 12px;
-  background: var(--tlo-aktywne); border-radius: 6px; font-style: italic; color: var(--tekst-mocny);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: 64px; height: 28px; max-width: 220px; padding: 0 6px 0 12px;
+  border-radius: 6px; color: var(--tekst-slaby); white-space: nowrap; cursor: pointer; user-select: none;
 }
-.karta span { overflow: hidden; text-overflow: ellipsis; }
+.karta:hover { background: var(--tlo-hover); color: var(--tekst); }
+.karta.aktywna { background: var(--tlo-aktywne); color: var(--tekst-mocny); font-style: italic; cursor: default; }
+.karta .nazwa { overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+.karta:not(:has(.zamknij-karte)) { padding-right: 12px; }
+.zamknij-karte {
+  display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; margin-left: auto; border-radius: 4px;
+  font-size: 14px; line-height: 1; font-style: normal; color: var(--tekst-slaby); opacity: 0;
+}
+.karta.aktywna .zamknij-karte, .karta:hover .zamknij-karte { opacity: 1; }
+.zamknij-karte:hover { background: var(--tlo-aktywne); color: var(--tekst-mocny); }
+
+/* menu prawego przycisku na pliku */
+.menu-pliku {
+  position: fixed; z-index: 45; min-width: 230px; padding: 5px; display: flex; flex-direction: column;
+  background: var(--tlo-karty); border: 1px solid var(--ramka-mocna); border-radius: 8px; box-shadow: var(--cien); font-size: 13px;
+}
+.menu-pliku button { display: flex; align-items: center; gap: 16px; padding: 7px 10px; border-radius: 5px; text-align: left; color: var(--tekst); }
+.menu-pliku button:hover { background: var(--tlo-hover); color: var(--tekst-mocny); }
+.menu-pliku button span { margin-left: auto; color: var(--tekst-slaby); font-size: 12px; }
 .okruszki-rzad { display: flex; align-items: center; height: 34px; padding: 0 10px 0 16px; background: var(--tlo); border-top: 1px solid var(--ramka); }
 .okruszki { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tekst-slaby); font-size: 13px; }
 .okruszki b { color: var(--tekst); font-weight: 400; }
