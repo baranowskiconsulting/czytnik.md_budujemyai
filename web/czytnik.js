@@ -794,6 +794,12 @@
   }
 
   function wstawDopowiedzenia() {
+    wstawDopowiedzeniaDoTekstu();
+    zbudujListeDop();
+    odswiezPrzyciskiHistorii();
+  }
+
+  function wstawDopowiedzeniaDoTekstu() {
     const tresc = $("tresc");
     for (const el of tresc.querySelectorAll(".dopowiedzenie, .nieprzypiete")) el.remove();
     if (!S.bloki.length && !S.szczelinaStart) return;
@@ -814,9 +820,13 @@
     }
   }
 
-  async function zmienDopowiedzenia(zmiana) {
+  // Jedyna droga zapisu dopowiedzeń: świeży stan z dysku → zmiana → zapis.
+  // id = dopowiedzenie, którego dotyczy zmiana; do historii (Cofnij / Ponów) trafia jego wersja przed i po.
+  async function zmienDopowiedzenia(zmiana, id, bezHistorii) {
     const swieze = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka)));
+    const przed = id ? wersjaDop(swieze, id) : null;
     zmiana(swieze);
+    const po = id ? wersjaDop(swieze, id) : null;
     const odp = await api("api/dopowiedzenia?sciezka=" + q(S.sciezka), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -824,6 +834,140 @@
     });
     swieze.mtime = odp.mtime;
     S.dop = swieze;
+    if (id && !bezHistorii && JSON.stringify(przed) !== JSON.stringify(po)) {
+      const h = historia();
+      h.cofnij.push({ id, przed, po, opis: !przed ? "dodanie dopowiedzenia" : !po ? "usunięcie dopowiedzenia" : "edycja dopowiedzenia" });
+      h.ponow = [];
+    }
+    odswiezPrzyciskiHistorii();
+  }
+
+  // ------------------------------------------------------------------ cofnij / ponów (Alt+Q / Alt+W)
+  // Każdy plik ma własną historię na czas działania czytnika, bez limitu kroków. Krok pamięta wersję jednego
+  // dopowiedzenia przed i po zmianie; obrazki są współdzielone (te same napisy data:), a nie kopiowane.
+  // Cofnięcie przywraca tę wersję w aktualnym pliku z dysku, więc nie kasuje innych zmian.
+  const HISTORIA = new Map();
+  function historia() {
+    if (!HISTORIA.has(S.sciezka)) HISTORIA.set(S.sciezka, { cofnij: [], ponow: [] });
+    return HISTORIA.get(S.sciezka);
+  }
+
+  function wersjaDop(stan, id) {
+    const d = stan.dopowiedzenia.find((x) => x.id === id);
+    if (!d) return null;
+    const obrazy = {};
+    for (const o of d.obrazy || []) if (stan.obrazy[o]) obrazy[o] = stan.obrazy[o];
+    return { d: JSON.parse(JSON.stringify(d)), obrazy };
+  }
+
+  function ustawWersjeDop(stan, id, w) {
+    const stary = stan.dopowiedzenia.find((x) => x.id === id);
+    if (stary) {
+      for (const o of stary.obrazy || []) if (!w || !(o in w.obrazy)) delete stan.obrazy[o];
+      stan.dopowiedzenia = stan.dopowiedzenia.filter((x) => x.id !== id);
+    }
+    if (w) {
+      stan.dopowiedzenia.push(JSON.parse(JSON.stringify(w.d)));
+      Object.assign(stan.obrazy, w.obrazy);
+    }
+  }
+
+  let historiaZajeta = false;
+  async function krokHistorii(wstecz) {
+    if (!S.sciezka || historiaZajeta) return;
+    if (S.edytor) { toast("Najpierw zapisz albo anuluj dopowiedzenie", true); return; }
+    const h = historia();
+    const krok = (wstecz ? h.cofnij : h.ponow).pop();
+    if (!krok) { toast(wstecz ? "Nie ma czego cofnąć" : "Nie ma czego ponowić"); return; }
+    historiaZajeta = true;
+    try {
+      await zmienDopowiedzenia((s) => ustawWersjeDop(s, krok.id, wstecz ? krok.przed : krok.po), krok.id, true);
+      (wstecz ? h.ponow : h.cofnij).push(krok);
+      wstawDopowiedzenia();
+      toast((wstecz ? "Cofnięto: " : "Ponowiono: ") + krok.opis);
+      pokazMiejsceDop(krok);
+    } catch (e) {
+      (wstecz ? h.cofnij : h.ponow).push(krok);
+      toast("Nie udało się: " + e.message, true);
+    } finally {
+      historiaZajeta = false;
+      odswiezPrzyciskiHistorii();
+    }
+  }
+
+  function odswiezPrzyciskiHistorii() {
+    const h = S.sciezka ? historia() : { cofnij: [], ponow: [] };
+    $("btn-cofnij").disabled = !h.cofnij.length;
+    $("btn-ponow").disabled = !h.ponow.length;
+    $("btn-cofnij").title = h.cofnij.length ? "Cofnij: " + h.cofnij[h.cofnij.length - 1].opis + " (Alt+Q)" : "Cofnij zmianę dopowiedzeń (Alt+Q)";
+    $("btn-ponow").title = h.ponow.length ? "Ponów: " + h.ponow[h.ponow.length - 1].opis + " (Alt+W)" : "Ponów zmianę dopowiedzeń (Alt+W)";
+  }
+
+  // przewiń do dopowiedzenia (albo do jego akapitu, gdy po cofnięciu zniknęło) i mrugnij nim
+  function pokazMiejsceDop(krok) {
+    const el = $("tresc").querySelector('.dopowiedzenie[data-id="' + CSS.escape(krok.id) + '"]');
+    if (el) { przewinDo(el); mrugnij(el); return; }
+    const w = krok.przed || krok.po;
+    const k = w ? przypnij(w.d) : null;
+    if (k !== null) przewinDo(k < 0 ? S.szczelinaStart : S.bloki[k].el);
+  }
+
+  function mrugnij(el) {
+    el.classList.remove("blysk");
+    void el.offsetWidth; // od nowa, także przy kolejnym kliknięciu
+    el.classList.add("blysk");
+    setTimeout(() => el.classList.remove("blysk"), 1300);
+  }
+
+  // ------------------------------------------------------------------ lista dopowiedzeń (panel, klawisz R)
+  const krotko = (t, n) => { t = norm(String(t || "").replace(/[*_`#>~=[\]]/g, "")); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+
+  function zbudujListeDop() {
+    const lista = $("dop-lista");
+    lista.innerHTML = "";
+    S.wpisyDop = [];
+    const elementy = [...$("tresc").querySelectorAll(".dopowiedzenie[data-id]")];
+    if (!elementy.length) {
+      lista.innerHTML = '<div class="spis-pusto">' + (S.dane ? "Ten plik nie ma dopowiedzeń. Dodaj je przyciskiem + między akapitami albo klawiszem N." : "Otwórz plik, żeby zobaczyć jego dopowiedzenia.") + "</div>";
+      return;
+    }
+    elementy.forEach((el, i) => {
+      const d = S.dop.dopowiedzenia.find((x) => x.id === el.dataset.id);
+      if (!d) return;
+      const nieprzypiete = !!el.closest(".nieprzypiete");
+      const poz = document.createElement("div");
+      poz.className = "dop-poz" + (nieprzypiete ? " nieprzypiete-poz" : "");
+      const ile = (d.obrazy || []).filter((o) => S.dop.obrazy[o]).length;
+      poz.innerHTML = '<span class="nr"></span><span class="tekst"></span><span class="meta"></span>';
+      poz.querySelector(".nr").textContent = i + 1;
+      poz.querySelector(".tekst").textContent = krotko(d.tekst, 140) || (ile ? "(sam obrazek)" : "(puste)");
+      poz.querySelector(".meta").textContent = (ile ? "▣ " + ile + " · " : "") +
+        (nieprzypiete ? "nieprzypięte" : d.po && d.po.hash === "start" ? "na początku pliku" : "po: " + krotko(d.po && d.po.skrot, 70));
+      poz.title = krotko(d.tekst, 400);
+      poz.addEventListener("click", () => {
+        przewinDo(el);
+        mrugnij(el);
+        if (TELEFON.matches) wysun(null);
+      });
+      lista.appendChild(poz);
+      S.wpisyDop.push({ el, poz });
+    });
+    zaznaczBiezaceDop();
+  }
+
+  // bieżące dopowiedzenie = ostatnie, które minęło linię czytania
+  function zaznaczBiezaceDop() {
+    if (!S.wpisyDop || !S.wpisyDop.length) return;
+    const p = $("przewijak").getBoundingClientRect();
+    const linia = p.top + p.height * LINIA_CZYTANIA;
+    let biez = null;
+    for (const w of S.wpisyDop) if (w.el.getBoundingClientRect().top <= linia) biez = w;
+    for (const w of S.wpisyDop) w.poz.classList.toggle("biezacy", w === biez);
+    if (biez && biez !== S.biezaceDop) {
+      S.biezaceDop = biez;
+      const lista = $("dop-lista"), r = biez.poz.getBoundingClientRect(), rl = lista.getBoundingClientRect();
+      if (r.top < rl.top || r.bottom > rl.bottom) lista.scrollTop += r.top - rl.top - rl.height / 3;
+    }
   }
 
   const noweId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -956,6 +1100,7 @@
     }
     E.zapisywanie = true;
     const teraz = new Date().toISOString();
+    const idDop = E.d ? E.d.id : noweId("d");
     try {
       await zmienDopowiedzenia((stan) => {
         const ids = E.obrazy.map((o) => o.id);
@@ -967,9 +1112,9 @@
           istniejacy.obrazy = ids;
           istniejacy.zmieniono = teraz;
         } else {
-          stan.dopowiedzenia.push({ id: E.d ? E.d.id : noweId("d"), tekst, obrazy: ids, po: E.d ? E.d.po : kotwica(E.k), utworzono: E.d ? E.d.utworzono || teraz : teraz });
+          stan.dopowiedzenia.push({ id: idDop, tekst, obrazy: ids, po: E.d ? E.d.po : kotwica(E.k), utworzono: E.d ? E.d.utworzono || teraz : teraz });
         }
-      });
+      }, idDop);
     } catch (e) {
       E.zapisywanie = false;
       toast("Nie udało się zapisać: " + e.message, true);
@@ -987,7 +1132,7 @@
         if (!d) return;
         for (const o of d.obrazy || []) delete stan.obrazy[o];
         stan.dopowiedzenia = stan.dopowiedzenia.filter((x) => x.id !== id);
-      });
+      }, id);
       wstawDopowiedzenia();
       toast("Usunięto dopowiedzenie");
     } catch (e) { toast("Nie udało się usunąć: " + e.message, true); }
@@ -1099,7 +1244,7 @@
   }
 
   function przelaczPanel(klasa, przycisk) {
-    if (TELEFON.matches) { wysun(klasa === "bez-spisu" ? "spis" : "drzewo"); return; }
+    if (TELEFON.matches) { wysun({ "bez-spisu": "spis", "bez-dop": "dop", "bez-drzewa": "drzewo" }[klasa]); return; }
     const ukryty = document.body.classList.toggle(klasa);
     LS.set(klasa, ukryty);
     $(przycisk).classList.toggle("wlaczony", !ukryty);
@@ -1110,6 +1255,7 @@
     const nowy = ktory && document.body.dataset.wysuniety !== ktory ? ktory : "";
     if (nowy) document.body.dataset.wysuniety = nowy; else delete document.body.dataset.wysuniety;
     $("btn-spis").classList.toggle("wlaczony", nowy === "spis");
+    $("btn-dop").classList.toggle("wlaczony", nowy === "dop");
     $("btn-drzewo").classList.toggle("wlaczony", nowy === "drzewo");
   }
 
@@ -1327,6 +1473,10 @@
     podlaczOko();
     $("btn-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("btn-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
+    $("btn-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
+    $("zwin-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
+    $("btn-cofnij").addEventListener("click", () => krokHistorii(true));
+    $("btn-ponow").addEventListener("click", () => krokHistorii(false));
     $("zwin-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("zwin-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
     $("btn-ustawienia").addEventListener("click", (e) => { e.stopPropagation(); przelaczOkienko("okno-ustawienia"); });
@@ -1358,14 +1508,14 @@
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".okienko")) for (const o of document.querySelectorAll(".okienko")) o.hidden = true;
       // telefon: stuknięcie obok wysuniętego panelu chowa go
-      if (document.body.dataset.wysuniety && !e.target.closest(".spis, .drzewo, .narzedzia")) wysun(null);
+      if (document.body.dataset.wysuniety && !e.target.closest(".spis, .drzewo, .dop-panel, .narzedzia")) wysun(null);
     });
 
     const przewijak = $("przewijak");
     let ramka = 0;
     przewijak.addEventListener("scroll", () => {
       if (ramka) return;
-      ramka = requestAnimationFrame(() => { ramka = 0; zaznaczBiezacyNaglowek(); aktualizujInfo(); zapiszPozycjeWkrotce(); });
+      ramka = requestAnimationFrame(() => { ramka = 0; zaznaczBiezacyNaglowek(); zaznaczBiezaceDop(); aktualizujInfo(); zapiszPozycjeWkrotce(); });
     }, { passive: true });
 
     $("tresc").addEventListener("click", (e) => {
@@ -1432,6 +1582,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); pokazZapis(); return; }
         if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); nastepnaKarta(e.shiftKey ? -1 : 1); return; }
+        if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyQ" || e.code === "KeyW")) { e.preventDefault(); krokHistorii(e.code === "KeyQ"); return; }
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "w") { e.preventDefault(); zamknijKarte(K.akt); return; }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
           e.preventDefault();
@@ -1453,9 +1604,10 @@
       else if (k === "+" || k === "=") ustawRozmiar(LS.get("rozmiar", 17) + 1);
       else if (k === "-" || k === "_") ustawRozmiar(LS.get("rozmiar", 17) - 1);
       else if (k === "f" || k === "F") document.body.classList.toggle("skupienie");
-      else if (k === "t" || k === "T") przelaczMotyw();
+      else if (k === "p" || k === "P") przelaczMotyw();
       else if (k === "e" || k === "E") panelKlawiszem("bez-spisu", "btn-spis");
-      else if (k === "r" || k === "R") panelKlawiszem("bez-drzewa", "btn-drzewo");
+      else if (k === "r" || k === "R") panelKlawiszem("bez-dop", "btn-dop");
+      else if (k === "t" || k === "T") panelKlawiszem("bez-drzewa", "btn-drzewo");
       else if (k === "n" || k === "N") otworzEdytor({ k: blokCzytania() });
       else if (k === "?") przelaczOkienko("okno-pomoc");
       else if (k === "Home") { $("przewijak").scrollTop = 0; P.pozycja = 0; }
@@ -1483,8 +1635,9 @@
     ustawSzerokosc(LS.get("szerokosc", 760));
     $("chk-linie").checked = LS.get("linie", false);
     $("chk-linia").checked = LS.get("liniaCzytania", false);
-    for (const [klasa, przycisk] of [["bez-spisu", "btn-spis"], ["bez-drzewa", "btn-drzewo"]]) {
-      const ukryty = TELEFON.matches ? false : LS.get(klasa, false);
+    // pierwsze uruchomienie: spis i pliki widoczne, lista dopowiedzeń schowana; potem czytnik pamięta wybór
+    for (const [klasa, przycisk, domyslnie] of [["bez-spisu", "btn-spis", false], ["bez-dop", "btn-dop", true], ["bez-drzewa", "btn-drzewo", false]]) {
+      const ukryty = TELEFON.matches ? false : LS.get(klasa, domyslnie);
       document.body.classList.toggle(klasa, ukryty);
       $(przycisk).classList.toggle("wlaczony", !ukryty && !TELEFON.matches);
     }

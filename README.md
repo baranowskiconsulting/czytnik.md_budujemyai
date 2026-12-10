@@ -11,7 +11,8 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 ## Co potrafi
 
 - **Wygląd jak w Obsidianie**: blok właściwości z frontmattera (tagi jako pigułki), callouty `> [!warning]` (także zwijane), wikilinki `[[plik|tekst]]` i `[[plik#nagłówek]]`, obrazki `![[obraz.webp]]`, `==zakreślenie==`, `#tagi`, listy zadań, tabele, kod.
-- **Motyw ciemny** (domyślnie) i **jasny** — klawisz `T`.
+- **Motyw ciemny** (domyślnie) i **jasny** — klawisz `P`.
+- **Lista dopowiedzeń** (ikona między spisem a plikami, klawisz `R`): kolumna z konspektem wszystkich dopowiedzeń pliku (numer, początek treści, obrazki, akapit, za którym stoją); kliknięcie przewija do dopowiedzenia i je podświetla, a bieżące jest zaznaczone. Na górze **← Cofnij / Ponów →** zmian dopowiedzeń (dodanie, edycja, usunięcie, także z obrazkami), skróty `Alt+Q` / `Alt+W`, bez limitu kroków, osobno dla każdego pliku.
 - **Na telefonie z Androidem** — instalacja z Chrome (aplikacja internetowa, PWA) pod [czytnikmd.budujemyai.pl/app](https://czytnikmd.budujemyai.pl/app): folder z notatkami w pamięci telefonu (dopowiedzenia obok plików, jak na komputerze), pliki z Dysku Google i „Udostępnij → Czytnik MD”, panele wysuwane ikonami, ołówek w pasku do dopowiedzeń, ekran nie gaśnie w trakcie przewijania, działa offline.
 - **Zapisz jako** (przycisk ze strzałką w pasku, `Ctrl+S`) — nowy plik `.md` z dopowiedzeniami w ramkach `> [!dopowiedzenie]` za swoimi akapitami i obrazkami w środku pliku, albo **PDF** w motywie czytnika (w oknie `CzytnikMD.exe` zapis od razu, w przeglądarce i na telefonie przez Drukuj → Zapisz jako PDF). Oryginał i jego dopowiedzenia zostają bez zmian.
 - **Niewidoczny w nagraniu** — ikona oka ukrywa okno czytnika przed nagrywaniem i udostępnianiem ekranu (np. OBS, Teams, Zoom). Ty widzisz je dalej (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+).
@@ -50,9 +51,11 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `N` | nowe dopowiedzenie w miejscu czytania |
 | `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
 | `E` | spis treści — pokaż / schowaj |
-| `R` | szukaj w plikach i lista plików — pokaż / schowaj |
+| `R` | lista dopowiedzeń — pokaż / schowaj |
+| `T` | szukaj w plikach i lista plików — pokaż / schowaj |
 | `F` | tryb skupienia (bez paneli) |
-| `T` | jasny / ciemny |
+| `P` | jasny / ciemny |
+| `Alt+Q` / `Alt+W` | cofnij / ponów zmianę dopowiedzeń |
 | ikona oka | okno niewidoczne w nagraniu ekranu (tylko we własnym oknie czytnika) |
 | `Home` / `End` | początek / koniec |
 | `Ctrl+F` | szukaj w plikach |
