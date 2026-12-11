@@ -464,6 +464,7 @@
       if (!trafienia.length) lista.innerHTML = '<div class="wezel" style="cursor:default;color:var(--tekst-slaby)">Brak plików</div>';
       return;
     }
+    if (S.folder === false && !window.CzytnikTelefon) { lista.appendChild(blokBezFolderu(false)); return; }
     if (S.sciezka) {
       const cz = S.sciezka.split("/");
       for (let i = 1; i < cz.length; i++) otwarteFoldery.add(cz.slice(0, i).join("/"));
@@ -529,13 +530,60 @@
       const d = await api("api/drzewo" + (odswiez ? "?odswiez=1" : ""));
       S.pliki = d.pliki;
       S.vault = d.vault;
+      S.folder = d.folder !== false; // telefon nie wysyła tego pola: tam folder wybiera się w menu „Otwórz”
       zbudujDrzewo();
       rysujDrzewo();
       zaznaczWDrzewie();
       oznaczBrakujaceLinki();
+      odswiezFolder();
     } catch (e) {
       $("drzewo-lista").innerHTML = '<div class="wezel">Nie udało się wczytać plików</div>';
     }
+  }
+
+  // ------------------------------------------------------------------ folder z notatkami (opcjonalny)
+  // Bez folderu czytnik otwiera dowolne pliki .md z komputera; folder (np. vault Obsidiana) dodaje listę
+  // plików, wyszukiwarkę i linki [[...]]. Wybór i zmiana: przycisk tutaj albo w ustawieniach tekstu (Aa).
+  function blokBezFolderu(duzy) {
+    const el = document.createElement("div");
+    el.className = "bez-folderu" + (duzy ? " powitanie" : "");
+    el.innerHTML = (duzy ? "<h2>Czytnik MD</h2><p>Otwórz dowolny plik .md z komputera. Folder z notatkami jest opcjonalny.</p>"
+      : "<p>Nie wybrano folderu z notatkami. Możesz czytać pojedyncze pliki albo wskazać folder, żeby mieć tu listę plików.</p>") +
+      '<div class="opcje">' +
+      '<button class="przycisk glowny" data-akcja="plik"><b>Otwórz plik .md</b><span>dowolny plik z komputera</span></button>' +
+      '<button class="przycisk" data-akcja="folder"><b>Wybierz folder z notatkami</b><span>np. vault Obsidiana — lista plików, wyszukiwarka i linki [[...]]. Możesz to zrobić później.</span></button>' +
+      "</div>";
+    el.querySelector('[data-akcja="plik"]').addEventListener("click", otworzPlikZDysku);
+    el.querySelector('[data-akcja="folder"]').addEventListener("click", wybierzFolder);
+    return el;
+  }
+
+  async function otworzPlikZDysku() {
+    try {
+      const odp = await api("api/wybierz-plik", { method: "POST" });
+      if (odp.plik) idzDo(odp.plik);
+    } catch (e) { toast("Nie udało się otworzyć okna wyboru: " + e.message, true); }
+  }
+
+  async function wybierzFolder() {
+    try {
+      const odp = await api("api/wybierz-folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (odp.anulowano) return;
+      toast("Folder z notatkami: " + odp.vault);
+      await wczytajDrzewo(true);
+    } catch (e) { toast("Nie udało się wybrać folderu: " + e.message, true); }
+  }
+
+  function odswiezFolder() {
+    $("nazwa-folderu").textContent = S.folder ? S.vault : "nie wybrano";
+    $("nazwa-folderu").title = S.folder ? S.vault : "";
+    $("btn-zmien-folder").textContent = S.folder ? "Zmień" : "Wybierz";
+    if (S.dane || window.CzytnikTelefon) return; // ekran powitalny tylko, gdy nie ma otwartego pliku
+    const tresc = $("tresc");
+    tresc.innerHTML = S.folder ? '<p class="pusto">Wybierz plik z listy po prawej albo <a href="#" data-akcja="plik">otwórz plik z dysku</a>.</p>' : "";
+    if (!S.folder) tresc.appendChild(blokBezFolderu(true));
+    const link = tresc.querySelector('a[data-akcja="plik"]');
+    if (link) link.addEventListener("click", (e) => { e.preventDefault(); otworzPlikZDysku(); });
   }
 
   // ------------------------------------------------------------------ karty (kilka plików naraz)
@@ -1541,11 +1589,10 @@
     $("chk-linia").addEventListener("change", (e) => { LS.set("liniaCzytania", e.target.checked); pokazLinieCzytania(); });
     $("btn-otworz").addEventListener("click", async (e) => {
       if (window.CzytnikTelefon) { e.stopPropagation(); window.CzytnikTelefon.otworz(); return; }
-      try {
-        const odp = await api("api/wybierz-plik", { method: "POST" });
-        if (odp.plik) idzDo(odp.plik);
-      } catch (e) { toast("Nie udało się otworzyć okna wyboru: " + e.message, true); }
+      otworzPlikZDysku();
     });
+    $("btn-zmien-folder").addEventListener("click", (e) => { e.stopPropagation(); $("okno-ustawienia").hidden = true; wybierzFolder(); });
+    if (window.CzytnikTelefon) $("wiersz-folder").hidden = true; // telefon: folder w menu „Otwórz”
     $("filtr").addEventListener("input", rysujDrzewo);
     $("filtr").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { const pierwszy = $("drzewo-lista").querySelector(".wezel.plik"); if (pierwszy) pierwszy.click(); }

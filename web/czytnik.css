@@ -521,6 +521,16 @@ body.gra .graj .ik-pauza { display: block; }
   .predkosc input { width: 70px; }
 }
 
+/* bez folderu z notatkami: panel plików i ekran powitalny z przyciskami (komputer) */
+.bez-folderu { padding: 4px 6px 0; color: var(--tekst-slaby); font-size: 13px; line-height: 1.5; }
+.bez-folderu p { margin: 0; }
+.bez-folderu .opcje { margin-top: 12px; }
+.bez-folderu .opcje .przycisk { font-size: 13.5px; }
+.tresc .bez-folderu.powitanie { max-width: 520px; padding: 0; font-size: 1rem; }
+.tresc .bez-folderu.powitanie .opcje .przycisk { font-size: 15px; }
+.tresc .pusto a { color: var(--link); }
+.nazwa-folderu { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tekst-mocny); padding-right: 4px; }
+
 /* aplikacja na telefon (web/telefon/telefon.js): powitanie, okno „Otwórz”, prośba o dostęp, instalacja */
 .powitanie { margin-top: 6vh; }
 .powitanie h2 { margin: 0 0 .4em; font-size: 1.5em; color: var(--tekst-mocny); }

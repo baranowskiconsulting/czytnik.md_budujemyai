@@ -23,8 +23,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Czytnik MD BudujemyAI")]
 [assembly: AssemblyCompany("BudujemyAI")]
 [assembly: AssemblyCopyright("Copyright 2026 Daniel Baranowski, BudujemyAI")]
-[assembly: AssemblyVersion("1.3.3.0")]
-[assembly: AssemblyFileVersion("1.3.3.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 static class Program
 {
@@ -174,6 +174,7 @@ class OknoCzytnika : Form
         this.adres = adres;
         plikUstawien = Path.Combine(Program.Folder, "okno.ini");
         WczytajUstawienia();
+        UtworzIkoneRaz();
 
         Text = "Czytnik MD";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
@@ -361,6 +362,36 @@ class OknoCzytnika : Form
     {
         string w;
         return ustawienia.TryGetValue(klucz, out w) ? w : domyslnie;
+    }
+
+    // Ikona "Czytnik MD" na pulpicie przy pierwszym uruchomieniu, gdyby instalator jej nie zostawil
+    // (np. uruchomiony na innym koncie). Tylko raz: znacznik ikona=1 w okno.ini, wiec ikony usunietej
+    // pozniej przez uzytkownika nie dodajemy na sile.
+    void UtworzIkoneRaz()
+    {
+        if (Ustawienie("ikona", "0") == "1") return;
+        try
+        {
+            string pulpit = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            string lnk = Path.Combine(pulpit, "Czytnik MD.lnk");
+            if (!File.Exists(lnk))
+            {
+                Type typ = Type.GetTypeFromProgID("WScript.Shell");
+                object sh = Activator.CreateInstance(typ);
+                object s = typ.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, sh, new object[] { lnk });
+                Type ts = s.GetType();
+                string ico = Path.Combine(Program.Folder, "ikona.ico");
+                ts.InvokeMember("TargetPath", BindingFlags.SetProperty, null, s, new object[] { Application.ExecutablePath });
+                ts.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, s, new object[] { Program.Folder });
+                ts.InvokeMember("IconLocation", BindingFlags.SetProperty, null, s, new object[] { (File.Exists(ico) ? ico : Application.ExecutablePath) + ",0" });
+                ts.InvokeMember("Description", BindingFlags.SetProperty, null, s, new object[] { "Czytnik MD - czytelny podglad plikow Markdown" });
+                ts.InvokeMember("Save", BindingFlags.InvokeMethod, null, s, null);
+                Program.Dziennik("Ikona na pulpicie: " + lnk);
+            }
+            ustawienia["ikona"] = "1";
+            ZapiszUstawienia();
+        }
+        catch (Exception e) { Program.Dziennik("Ikona na pulpicie: " + e.Message); }
     }
 
     void WczytajUstawienia()

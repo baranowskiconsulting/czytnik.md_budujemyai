@@ -176,6 +176,94 @@ class TestSerwera(unittest.TestCase):
         self.assertEqual(kod, 404)
 
 
+class TestBezFolderu(unittest.TestCase):
+    """Czytnik bez folderu z notatkami: dowolne pliki .md z komputera; folder można wybrać później."""
+
+    PORT = 8796
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        baza = Path(cls.tmp.name)
+        cls.pliki = baza / "dowolny folder"
+        cls.pliki.mkdir()
+        cls.md = cls.pliki / "Notatka ółż.md"
+        cls.md.write_text("# Notatka\n\nAkapit.\n\n![[obraz.png]]\n", encoding="utf-8")
+        (cls.pliki / "obraz.png").write_bytes(b"\x89PNG\r\n\x1a\nobok")
+        cls.vault = baza / "vault"
+        (cls.vault / "Folder").mkdir(parents=True)
+        (cls.vault / "Folder" / "W vaulcie.md").write_text("x", encoding="utf-8")
+        cls.serwer = czytnik.Serwer(("127.0.0.1", cls.PORT), None, wygasanie=False)
+        threading.Thread(target=cls.serwer.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.serwer.shutdown()
+        cls.serwer.server_close()
+        cls.tmp.cleanup()
+
+    def zapytaj(self, sciezka, dane=None, origin=True):
+        naglowki = {"Origin": f"http://127.0.0.1:{self.PORT}"} if origin else {}
+        cialo = json.dumps(dane).encode() if dane is not None else None
+        req = urllib.request.Request(f"http://127.0.0.1:{self.PORT}{sciezka}", data=cialo, headers=naglowki,
+                                     method="POST" if dane is not None else "GET")
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def test_1_bez_folderu(self):
+        from unittest import mock
+
+        kod, cialo = self.zapytaj("/api/drzewo")
+        self.assertEqual((kod, json.loads(cialo)), (200, {"vault": "", "folder": False, "pliki": []}))
+        q = urllib.parse.quote(str(self.md))
+        kod, cialo = self.zapytaj("/api/plik?sciezka=" + q)
+        self.assertEqual(kod, 200)
+        self.assertFalse(json.loads(cialo)["wVaulcie"])
+        kod, _ = self.zapytaj("/api/plik?sciezka=" + urllib.parse.quote("Folder/W vaulcie.md"))
+        self.assertEqual(kod, 400)  # ścieżka względna wymaga folderu
+        kod, cialo = self.zapytaj("/api/zasob?nazwa=obraz.png&obok=" + q)
+        self.assertEqual((kod, cialo), (200, b"\x89PNG\r\n\x1a\nobok"))
+        kod, _ = self.zapytaj("/api/dopowiedzenia?sciezka=" + q, {"dopowiedzenia": [{"id": "d1", "tekst": "t"}], "mtime": None})
+        self.assertEqual(kod, 200)
+        self.assertTrue((self.pliki / "Notatka ółż.dopowiedzenia.json").is_file())
+        # przygotuj_adres bez folderu: bez okna wyboru, od razu adres
+        with mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}), \
+             mock.patch.object(czytnik, "serwer_dziala", return_value=True), \
+             mock.patch.object(czytnik, "wybierz_folder_okienkiem") as okno:
+            self.assertEqual(czytnik.przygotuj_adres(None, 8797), "http://127.0.0.1:8797/")
+            adres = czytnik.przygotuj_adres(str(self.md), 8797)
+            self.assertIn("#p=", adres)
+            self.assertIn("Notatka", urllib.parse.unquote(adres))
+            okno.assert_not_called()
+
+    def test_2_wybor_folderu(self):
+        from unittest import mock
+
+        with mock.patch.object(czytnik, "wybierz_folder_okienkiem") as okno:
+            kod, _ = self.zapytaj("/api/wybierz-folder", {}, origin=False)
+            self.assertEqual(kod, 403)
+            okno.assert_not_called()
+        zapisane = {}
+        with mock.patch.object(czytnik, "wybierz_folder_okienkiem", return_value=None), \
+             mock.patch.object(czytnik, "zapisz_ustawienia", side_effect=zapisane.update):
+            kod, cialo = self.zapytaj("/api/wybierz-folder", {})
+            self.assertEqual(json.loads(cialo), {"anulowano": True})
+            self.assertEqual(zapisane, {})
+        with mock.patch.object(czytnik, "wybierz_folder_okienkiem", return_value=str(self.vault)), \
+             mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}), \
+             mock.patch.object(czytnik, "zapisz_ustawienia", side_effect=zapisane.update):
+            kod, cialo = self.zapytaj("/api/wybierz-folder", {})
+            self.assertEqual((kod, json.loads(cialo)), (200, {"ok": True, "vault": "vault"}))
+        self.assertEqual(Path(zapisane["vault"]), self.vault.resolve())
+        kod, cialo = self.zapytaj("/api/drzewo")
+        self.assertEqual(json.loads(cialo), {"vault": "vault", "folder": True, "pliki": ["Folder/W vaulcie.md"]})
+        kod, _ = self.zapytaj("/api/plik?sciezka=" + urllib.parse.quote("Folder/W vaulcie.md"))
+        self.assertEqual(kod, 200)
+
+
 class TestAdresu(unittest.TestCase):
     """--adres (dla CzytnikMD.exe): adres strony z plikiem w vaulcie i spoza niego, bez otwierania przeglądarki."""
 

@@ -97,7 +97,15 @@ function Utworz-Skrot {
         $s.Save()
         if (-not (Test-Path $sciezka)) { throw "Nie udalo sie utworzyc ikony: $sciezka" }
     }
-    Write-Host "Ikona Czytnik MD jest na pulpicie ($pulpit) i w menu Start."
+    Write-Host "Ikona Czytnik MD jest na pulpicie ($pulpit) i w menu Start (konto Windows: $env:USERNAME)."
+}
+
+# Po instalacji okno Eksploratora z zaznaczona ikona: od razu widac, gdzie powstala.
+function Pokaz-Ikone {
+    $pulpit = [Environment]::GetFolderPath('Desktop')
+    if (-not $pulpit) { $pulpit = Join-Path $env:USERPROFILE 'Desktop' }
+    $lnk = Join-Path $pulpit 'Czytnik MD.lnk'
+    if (Test-Path $lnk) { Start-Process explorer.exe -ArgumentList ('/select,"' + $lnk + '"') }
 }
 
 function Dodaj-Menu {
@@ -177,7 +185,7 @@ try {
         'skrot' { Utworz-Skrot }
         'menu' { Utworz-Skrot; Dodaj-Menu }   # ikona na pulpicie takze z "Dodaj do menu.cmd"
         'usun-menu' { Usun-Menu }
-        'wszystko' { Utworz-Skrot; Dodaj-Menu }
+        'wszystko' { Utworz-Skrot; Dodaj-Menu; Pokaz-Ikone }
     }
     Write-Host 'GOTOWE.'
 } catch {

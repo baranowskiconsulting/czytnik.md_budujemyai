@@ -8,7 +8,7 @@ Instrukcja dla Claude Code, gdy ktoś prosi o instalację albo zmiany w tym czyt
 2. Sprawdź przeglądarkę: Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`) albo Chrome.
 3. Uruchom testy: `python -m unittest discover -s testy` — mają przejść wszystkie.
 4. Poproś użytkownika, żeby **sam** kliknął dwukrotnie `Zainstaluj.cmd` (buduje `CzytnikMD.exe` z `narzedzia/CzytnikMD.cs`, tworzy skrót na pulpicie, dopisuje czytnik do „Otwórz za pomocą” i do menu prawego przycisku). Jeśli działasz w aplikacji Claude desktop na Windows, Twoje zapisy do rejestru i `AppData` mogą trafić do kontenera aplikacji i być niewidoczne dla użytkownika — dlatego ten krok robi on.
-5. Przy pierwszym uruchomieniu skrótu czytnik pyta o folder z notatkami. Zapisuje go w `ustawienia.json` (nie trafia do gita).
+5. Czytnik nie wymaga folderu z notatkami: otwiera dowolne pliki `.md`. Folder (np. vault Obsidiana) użytkownik wybiera przyciskiem w czytniku albo w Aa; zapis w `ustawienia.json` (nie trafia do gita). Ikonę na pulpicie tworzy instalator, a gdyby jej nie było, `CzytnikMD.exe` dodaje ją raz przy pierwszym uruchomieniu (`ikona=1` w `okno.ini`).
 6. Powiedz, gdzie szukać: prawy przycisk na pliku `.md` → *Otwórz za pomocą* → *Czytnik MD* (albo *Pokaż więcej opcji* → *Otwórz w Czytniku MD*). Dwuklik: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
 
 ## Zasady przy zmianach

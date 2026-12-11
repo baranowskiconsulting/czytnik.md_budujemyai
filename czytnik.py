@@ -1,10 +1,12 @@
-"""Czytnik MD — czytelny podgląd plików Markdown (vault Obsidiana) w osobnym oknie.
+"""Czytnik MD — czytelny podgląd plików Markdown w osobnym oknie. Folder z notatkami (np. vault
+Obsidiana) jest opcjonalny: dodaje listę plików, wyszukiwarkę i wikilinki; bez niego czytnik otwiera
+dowolne pliki .md z komputera.
 
 Uruchomienie:
     pythonw czytnik.py                 otwiera ostatnio czytany plik
     pythonw czytnik.py "C:\\...\\plik.md"  otwiera wskazany plik
     python  czytnik.py --serwer        sam serwer (bez okna), np. do testów
-         [--vault FOLDER] [--port N] [--bez-wygasania]
+         [--vault FOLDER | --bez-folderu] [--port N] [--bez-wygasania]
 
 Serwer słucha tylko na 127.0.0.1. Czyta pliki .md i obrazki, a zapisuje wyłącznie
 pliki „<nazwa>.dopowiedzenia.json” obok czytanego pliku. Copyright 2026 Daniel
@@ -54,25 +56,29 @@ def zapisz_ustawienia(dane: dict) -> None:
     PLIK_USTAWIEN.write_text(json.dumps(dane, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def wybierz_folder_okienkiem() -> str | None:
-    """Okno wyboru folderu vaulta (pierwsze uruchomienie)."""
+def wybierz_folder_okienkiem(start: Path | None = None) -> str | None:
+    """Okno wyboru folderu z notatkami (np. vault Obsidiana) — na prośbę z czytnika, nie przy starcie."""
     try:
         import tkinter
-        from tkinter import filedialog, messagebox
+        from tkinter import filedialog
     except ImportError:
         return None
     root = tkinter.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
-    messagebox.showinfo(
-        "Czytnik MD",
-        "Wskaż folder z notatkami (np. vault Obsidiana).\n"
-        "Czytnik pokaże jego pliki .md w panelu po prawej.",
+    folder = filedialog.askdirectory(
+        title="Czytnik MD — folder z notatkami (np. vault Obsidiana)",
+        initialdir=str(start) if start else None,
         parent=root,
     )
-    folder = filedialog.askdirectory(title="Czytnik MD — folder z notatkami", parent=root)
     root.destroy()
     return folder or None
+
+
+def folder_z_ustawien(ustawienia: dict) -> Path | None:
+    """Zapisany folder z notatkami, jeśli nadal istnieje (inaczej czytnik działa bez folderu)."""
+    v = ustawienia.get("vault")
+    return Path(v).resolve() if v and Path(v).is_dir() else None
 
 
 def wybierz_cel_zapisu(start: Path, nazwa: str) -> str | None:
@@ -145,13 +151,15 @@ def czy_bezwzgledna(tekst: str) -> bool:
     return Path(tekst).is_absolute() or (len(tekst) > 2 and tekst[1] == ":")
 
 
-def rozwiaz_md(vault: Path, sciezka: str) -> Path:
-    """Ścieżka pliku .md: względna (w vaulcie) albo bezwzględna (plik z Eksploratora)."""
+def rozwiaz_md(vault: Path | None, sciezka: str) -> Path:
+    """Ścieżka pliku .md: względna (w folderze z notatkami) albo bezwzględna (dowolny plik z komputera)."""
     if not sciezka or "\x00" in sciezka:
         raise BladSciezki("brak ścieżki")
     if czy_bezwzgledna(sciezka):
         p = Path(sciezka).resolve()
     else:
+        if vault is None:
+            raise BladSciezki("nie wybrano folderu z notatkami")
         p = (vault / sciezka).resolve()
         if not wewnatrz(p, vault):
             raise BladSciezki("ścieżka poza folderem notatek")
@@ -164,17 +172,18 @@ def plik_dopowiedzen(md: Path) -> Path:
     return md.with_name(md.stem + SUFIKS_DOPOWIEDZEN)
 
 
-def opis_sciezki(vault: Path, md: Path) -> dict:
-    if wewnatrz(md, vault):
+def opis_sciezki(vault: Path | None, md: Path) -> dict:
+    if vault is not None and wewnatrz(md, vault):
         wzgl = md.relative_to(vault).as_posix()
         return {"sciezka": wzgl, "wVaulcie": True, "czesci": wzgl.split("/")}
     return {"sciezka": str(md), "wVaulcie": False, "czesci": list(md.parts[-3:])}
 
 
 class Indeks:
-    """Lista plików vaulta (do drzewa, wikilinków i obrazków), odświeżana co 30 s."""
+    """Lista plików folderu z notatkami (do drzewa, wikilinków i obrazków), odświeżana co 30 s.
+    Bez folderu lista jest pusta."""
 
-    def __init__(self, vault: Path):
+    def __init__(self, vault: Path | None):
         self.vault = vault
         self._czas = 0.0
         self._pliki: list[str] = []
@@ -193,6 +202,8 @@ class Indeks:
 
     def _skanuj(self) -> list[str]:
         wynik: list[str] = []
+        if self.vault is None:
+            return wynik
         stos = [self.vault]
         while stos:
             folder = stos.pop()
@@ -216,7 +227,7 @@ class Indeks:
         return wynik
 
 
-def znajdz_zasob(vault: Path, indeks: Indeks, nazwa: str, obok: Path | None) -> Path:
+def znajdz_zasob(vault: Path | None, indeks: Indeks, nazwa: str, obok: Path | None) -> Path:
     """Obrazek jak w Obsidianie: najpierw obok pliku, potem ścieżka w vaulcie, potem po nazwie."""
     nazwa = nazwa.strip().replace("\\", "/")
     if not nazwa or "\x00" in nazwa or czy_bezwzgledna(nazwa):
@@ -226,7 +237,8 @@ def znajdz_zasob(vault: Path, indeks: Indeks, nazwa: str, obok: Path | None) -> 
     kandydaci: list[tuple[Path, Path]] = []
     if obok is not None:
         kandydaci.append(((obok.parent / nazwa).resolve(), obok.parent))
-    kandydaci.append(((vault / nazwa).resolve(), vault))
+    if vault is not None:
+        kandydaci.append(((vault / nazwa).resolve(), vault))
     for p, granica in kandydaci:
         if wewnatrz(p, granica) and p.is_file():
             return p
@@ -257,13 +269,20 @@ def sprawdz_dopowiedzenia(dane: object) -> dict:
 class Serwer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, adres, vault: Path, wygasanie: bool):
+    def __init__(self, adres, vault: Path | None, wygasanie: bool):
         super().__init__(adres, Obsluga)
-        self.vault = vault
-        self.indeks = Indeks(vault)
+        self.ustaw_folder(vault)
         self.ostatni_znak = time.time()
         self.wygasanie = wygasanie
         self.dozwolone_hosty = {f"127.0.0.1:{adres[1]}", f"localhost:{adres[1]}"}
+
+    def ustaw_folder(self, vault: Path | None) -> None:
+        self.vault = vault
+        self.indeks = Indeks(vault)
+
+    @property
+    def nazwa_folderu(self) -> str:
+        return self.vault.name if self.vault is not None else ""
 
 
 class Obsluga(BaseHTTPRequestHandler):
@@ -318,12 +337,12 @@ class Obsluga(BaseHTTPRequestHandler):
             self.server.ostatni_znak = time.time()  # każde zapytanie okna = znak życia
         try:
             if sciezka == "/api/ping":
-                return self._json({"app": NAZWA_APLIKACJI, "vault": self.server.vault.name})
+                return self._json({"app": NAZWA_APLIKACJI, "vault": self.server.nazwa_folderu, "folder": self.server.vault is not None})
             if sciezka == "/api/drzewo":
                 if p.get("odswiez"):
                     self.server.indeks.odswiez()
                 pliki = [f for f in self.server.indeks.pliki() if f.lower().endswith(".md")]
-                return self._json({"vault": self.server.vault.name, "pliki": pliki})
+                return self._json({"vault": self.server.nazwa_folderu, "folder": self.server.vault is not None, "pliki": pliki})
             if sciezka == "/api/plik":
                 md = rozwiaz_md(self.server.vault, p.get("sciezka", ""))
                 if not md.is_file():
@@ -430,6 +449,23 @@ class Obsluga(BaseHTTPRequestHandler):
                 self.server.indeks.odswiez()
                 opis = opis_sciezki(self.server.vault, cel)
                 return self._json({"ok": True, "plik": opis["sciezka"], "wVaulcie": opis["wVaulcie"]})
+            if sciezka == "/api/wybierz-folder":
+                wynik_f: dict = {}
+
+                def okno_folderu():
+                    wynik_f["folder"] = wybierz_folder_okienkiem(self.server.vault)
+
+                t = threading.Thread(target=okno_folderu)
+                t.start()
+                t.join()
+                if not wynik_f.get("folder") or not Path(wynik_f["folder"]).is_dir():
+                    return self._json({"anulowano": True})
+                nowy = Path(wynik_f["folder"]).resolve()
+                ustawienia = wczytaj_ustawienia()
+                ustawienia["vault"] = str(nowy)
+                zapisz_ustawienia(ustawienia)
+                self.server.ustaw_folder(nowy)
+                return self._json({"ok": True, "vault": nowy.name})
             if sciezka == "/api/wybierz-plik":
                 wynik: dict = {}
 
@@ -461,7 +497,7 @@ def pilnuj_wygasania(serwer: Serwer) -> None:
             return
 
 
-def uruchom_serwer(vault: Path, port: int, wygasanie: bool) -> None:
+def uruchom_serwer(vault: Path | None, port: int, wygasanie: bool) -> None:
     serwer = Serwer(("127.0.0.1", port), vault, wygasanie)
     threading.Thread(target=pilnuj_wygasania, args=(serwer,), daemon=True).start()
     serwer.serve_forever()
@@ -504,19 +540,9 @@ def komunikat(tekst: str) -> None:
 
 
 def przygotuj_adres(argument_pliku: str | None, port: int) -> str | None:
-    """Folder notatek (pierwsze uruchomienie: okno wyboru), serwer w tle, adres strony do otwarcia."""
-    ustawienia = wczytaj_ustawienia()
-    vault = ustawienia.get("vault")
-    if not vault or not Path(vault).is_dir():
-        vault = wybierz_folder_okienkiem()
-        if not vault:
-            if argument_pliku:
-                vault = str(Path(argument_pliku).resolve().parent)
-            else:
-                return None
-        ustawienia["vault"] = str(Path(vault).resolve())
-        zapisz_ustawienia(ustawienia)
-    vault_p = Path(ustawienia["vault"]).resolve()
+    """Serwer w tle i adres strony do otwarcia. Folder z notatkami nie jest wymagany: bez niego czytnik
+    otwiera dowolne pliki .md, a folder można wybrać później w czytniku."""
+    vault_p = folder_z_ustawien(wczytaj_ustawienia())
 
     if not serwer_dziala(port):
         flagi = 0
@@ -569,6 +595,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("plik", nargs="?", help="plik .md do otwarcia")
     parser.add_argument("--serwer", action="store_true", help="uruchom sam serwer")
     parser.add_argument("--vault", help="folder z notatkami (nadpisuje ustawienia)")
+    parser.add_argument("--bez-folderu", action="store_true", help="serwer bez folderu z notatkami (np. do testów)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("CZYTNIK_PORT", PORT_DOMYSLNY)))
     parser.add_argument("--bez-wygasania", action="store_true", help="serwer nie wyłącza się sam")
     parser.add_argument("--adres", action="store_true",
@@ -576,11 +603,11 @@ def main(argv: list[str] | None = None) -> int:
     a = parser.parse_args(argv)
 
     if a.serwer:
-        vault = a.vault or wczytaj_ustawienia().get("vault")
-        if not vault or not Path(vault).is_dir():
-            print("Brak folderu z notatkami: podaj --vault albo uruchom czytnik bez --serwer.", file=sys.stderr)
+        if a.vault and not Path(a.vault).is_dir():
+            print("Nie ma takiego folderu: " + a.vault, file=sys.stderr)
             return 1
-        uruchom_serwer(Path(vault).resolve(), a.port, wygasanie=not a.bez_wygasania)
+        vault = None if a.bez_folderu else Path(a.vault).resolve() if a.vault else folder_z_ustawien(wczytaj_ustawienia())
+        uruchom_serwer(vault, a.port, wygasanie=not a.bez_wygasania)
         return 0
     if a.adres:
         adres = przygotuj_adres(a.plik, a.port)
