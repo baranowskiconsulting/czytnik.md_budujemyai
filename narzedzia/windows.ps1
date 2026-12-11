@@ -72,24 +72,32 @@ function Polecenie-Otwarcia {
     return '"' + (Znajdz-Pythonw) + '" "' + $Czytnik + '" "%1"'
 }
 
+# Ikona "Czytnik MD" na pulpicie i w menu Start (przy kazdej instalacji i aktualizacji).
 function Utworz-Skrot {
     $cel = Zbuduj-Exe
     $pulpit = [Environment]::GetFolderPath('Desktop')
-    $sciezka = Join-Path $pulpit 'Czytnik MD.lnk'
+    if (-not $pulpit) { $pulpit = Join-Path $env:USERPROFILE 'Desktop' }
+    $start = [Environment]::GetFolderPath('Programs')
     $sh = New-Object -ComObject WScript.Shell
-    $s = $sh.CreateShortcut($sciezka)
-    if ($cel) {
-        $s.TargetPath = $cel
-        $s.Arguments = ''
-    } else {
-        $s.TargetPath = Znajdz-Pythonw
-        $s.Arguments = '"' + $Czytnik + '"'
+    foreach ($folder in @($pulpit, $start)) {
+        if (-not $folder) { continue }
+        if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Force -Path $folder | Out-Null }
+        $sciezka = Join-Path $folder 'Czytnik MD.lnk'
+        $s = $sh.CreateShortcut($sciezka)
+        if ($cel) {
+            $s.TargetPath = $cel
+            $s.Arguments = ''
+        } else {
+            $s.TargetPath = Znajdz-Pythonw
+            $s.Arguments = '"' + $Czytnik + '"'
+        }
+        $s.WorkingDirectory = $Folder
+        $s.IconLocation = $Ikona + ',0'
+        $s.Description = 'Czytnik MD - czytelny podglad plikow Markdown'
+        $s.Save()
+        if (-not (Test-Path $sciezka)) { throw "Nie udalo sie utworzyc ikony: $sciezka" }
     }
-    $s.WorkingDirectory = $Folder
-    $s.IconLocation = $Ikona + ',0'
-    $s.Description = 'Czytnik MD - czytelny podglad plikow Markdown'
-    $s.Save()
-    Write-Host "Skrot na pulpicie: $sciezka"
+    Write-Host "Ikona Czytnik MD jest na pulpicie ($pulpit) i w menu Start."
 }
 
 function Dodaj-Menu {
@@ -132,10 +140,12 @@ function Usun-Menu {
     foreach ($k in $KluczMenu, $KluczApp, $KluczProgId) {
         if (Test-Path $k) { Remove-Item -Path $k -Recurse -Force }
     }
+    $start = Join-Path ([Environment]::GetFolderPath('Programs')) 'Czytnik MD.lnk'
+    if (Test-Path $start) { Remove-Item $start -Force }
     if (Test-Path $KluczOpenWith) {
         Remove-ItemProperty -Path $KluczOpenWith -Name $ProgId -ErrorAction SilentlyContinue
     }
-    Write-Host 'Usunieto czytnik z menu prawego przycisku i z "Otworz za pomoca".'
+    Write-Host 'Usunieto czytnik z menu prawego przycisku, z "Otworz za pomoca" i z menu Start (ikone z pulpitu usun recznie).'
 }
 
 # Czytnik zapisuje obok siebie CzytnikMD.exe, ustawienia, profil okna i dziennik, wiec jego folder musi
@@ -165,7 +175,7 @@ try {
     Write-Host ("Czytnik MD, akcja: $Akcja, " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
     switch ($Akcja) {
         'skrot' { Utworz-Skrot }
-        'menu' { Dodaj-Menu }
+        'menu' { Utworz-Skrot; Dodaj-Menu }   # ikona na pulpicie takze z "Dodaj do menu.cmd"
         'usun-menu' { Usun-Menu }
         'wszystko' { Utworz-Skrot; Dodaj-Menu }
     }

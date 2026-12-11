@@ -33,7 +33,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 ## Szybki start
 
 1. Pobierz repozytorium (zielony przycisk **Code → Download ZIP** i rozpakuj, albo `git clone`), np. do `C:\dev\czytnik-md`. Folder musi mieć prawo zapisu (czytnik trzyma obok siebie `CzytnikMD.exe`, ustawienia i profil okna). Jeśli go nie ma (np. `C:\Program Files`), `Zainstaluj.cmd` sam skopiuje czytnik do `%LOCALAPPDATA%\Programs\Czytnik MD` i zainstaluje stamtąd.
-2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Powstanie skrót **„Czytnik MD”** na pulpicie, a pliki `.md` dostaną w menu prawego przycisku **Otwórz za pomocą → Czytnik MD** oraz osobną pozycję **„Otwórz w Czytniku MD”** (w Windows 11 pod *Pokaż więcej opcji*). Żeby `.md` otwierały się w czytniku dwuklikiem: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
+2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Na pulpicie i w menu Start pojawi się ikona **„Czytnik MD”** (także po `Dodaj do menu.cmd` i przy każdej aktualizacji), a pliki `.md` dostaną w menu prawego przycisku **Otwórz za pomocą → Czytnik MD** oraz osobną pozycję **„Otwórz w Czytniku MD”** (w Windows 11 pod *Pokaż więcej opcji*). Żeby `.md` otwierały się w czytniku dwuklikiem: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
 3. Uruchom skrót. Przy pierwszym starcie wskaż folder z notatkami (np. vault Obsidiana).
 
 Bez instalacji też zadziała: `pythonw czytnik.py` albo `pythonw czytnik.py "C:\ścieżka\do\pliku.md"`.
