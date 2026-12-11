@@ -138,6 +138,26 @@ function Usun-Menu {
     Write-Host 'Usunieto czytnik z menu prawego przycisku i z "Otworz za pomoca".'
 }
 
+# Czytnik zapisuje obok siebie CzytnikMD.exe, ustawienia, profil okna i dziennik, wiec jego folder musi
+# byc zapisywalny dla zwyklego uzytkownika. Folder bez prawa zapisu (np. C:\Program Files) = kopia do
+# %LOCALAPPDATA%\Programs\Czytnik MD (miejsce na programy jednego uzytkownika) i instalacja stamtad.
+function Folder-Zapisywalny([string]$f) {
+    $proba = Join-Path $f ('.proba-zapisu-' + [guid]::NewGuid().ToString('N'))
+    try { [IO.File]::WriteAllText($proba, 'x'); Remove-Item $proba -Force; return $true } catch { return $false }
+}
+
+if ($Akcja -ne 'usun-menu' -and -not (Folder-Zapisywalny $Folder)) {
+    $cel = Join-Path $env:LOCALAPPDATA 'Programs\Czytnik MD'
+    Write-Host "Folder $Folder jest tylko do odczytu (np. Program Files)."
+    Write-Host "Kopiuje czytnik do $cel i instaluje stamtad..."
+    & robocopy $Folder $cel /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { Write-Host 'BLAD: nie udalo sie skopiowac czytnika. Rozpakuj ZIP np. do C:\Programy\Czytnik MD.'; exit 1 }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $cel 'narzedzia\windows.ps1') -Akcja $Akcja
+    $kod = $LASTEXITCODE
+    if ($kod -eq 0) { Write-Host "Czytnik jest teraz w: $cel (folder z ZIP-a mozesz usunac)." }
+    exit $kod
+}
+
 # Zapis przebiegu do instalacja.log (pomaga, gdy cos nie wyjdzie: mozna go pokazac Claude).
 $Log = Join-Path $Folder 'instalacja.log'
 try { Start-Transcript -Path $Log -Force | Out-Null } catch {}

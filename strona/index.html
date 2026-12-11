@@ -52,7 +52,7 @@
           Zainstaluj na telefonie
         </button>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.3.1</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.3.2</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
         <span class="chip">plik .md bez zmian</span>
@@ -310,7 +310,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <h2>Na komputerze: trzy kroki, około 5 minut</h2>
     </div>
     <ol class="kroki">
-      <li><h3>Pobierz i rozpakuj</h3><p>Kliknij „Pobierz na komputer”, zaakceptuj regulamin i politykę prywatności, rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code> (nie na Dysk Google).</p></li>
+      <li><h3>Pobierz i rozpakuj</h3><p>Kliknij „Pobierz na komputer”, zaakceptuj regulamin i politykę prywatności, rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code> (nie na Dysk Google). Jeśli rozpakujesz go do <code>Program Files</code>, instalator sam przeniesie czytnik do Twojego folderu programów.</p></li>
       <li><h3>Uruchom Zainstaluj.cmd</h3><p>Dwuklik w pliku. Powstanie skrót „Czytnik MD” na pulpicie, a pliki .md dostaną „Otwórz za pomocą → Czytnik MD”. Jeśli Windows zapyta, wybierz „Więcej informacji → Uruchom mimo to”.</p></li>
       <li><h3>Wskaż folder z notatkami</h3><p>Przy pierwszym starcie skrótu wybierz swój vault. Gotowe: lista plików po prawej, Spacja i czytasz.</p></li>
     </ol>
@@ -389,6 +389,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Gdzie na telefonie zapisują się dopowiedzenia?</summary><p>Jeśli otworzysz folder, dopowiedzenia trafiają do pliku <code>nazwa.dopowiedzenia.json</code> obok pliku .md w tym folderze, tak jak na komputerze. Pliki otwierane pojedynczo (np. z Dysku Google albo przez Udostępnij) czytnik kopiuje do „Na telefonie” i tam zapisuje dopowiedzenia. Zabierzesz je przyciskiem „Zapisz do pliku” w ustawieniach tekstu (Aa).</p></details>
       <details><summary>Czy ikona oka działa na telefonie?</summary><p>Nie. Chrome na Androidzie nie pozwala aplikacji ukryć się przed nagrywaniem ekranu. Oko jest tylko w oknie czytnika na komputerze z Windows.</p></details>
       <details><summary>Windows pokazuje „System Windows ochronił ten komputer”.</summary><p>Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania.</p></details>
+      <details><summary>Przy instalacji pojawia się „Odmowa dostępu” albo „Kompilacja CzytnikMD.exe nie powiodła się”.</summary><p>Tak było w wersjach do 1.3.1, gdy ZIP został rozpakowany do folderu tylko do odczytu, np. <code>C:\Program Files</code>. Czytnik zapisuje obok siebie swój program i ustawienia, więc potrzebuje folderu z prawem zapisu. Od wersji 1.3.2 instalator sam kopiuje czytnik do <code>%LOCALAPPDATA%\Programs\Czytnik MD</code> i instaluje go stamtąd. Pobierz nową paczkę i uruchom <code>Zainstaluj.cmd</code> jeszcze raz, albo rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code>.</p></details>
       <details><summary>Nie widzę czytnika w menu prawego przycisku.</summary><p>Jest w „Otwórz za pomocą → Czytnik MD”. Osobna pozycja „Otwórz w Czytniku MD” w Windows 11 jest schowana pod „Pokaż więcej opcji” (albo Shift + prawy przycisk).</p></details>
       <details><summary>Jak odinstalować?</summary><p>Na komputerze uruchom <code>Usun z menu.cmd</code> z folderu czytnika, usuń skrót z pulpitu i folder programu. Na telefonie przytrzymaj ikonę Czytnika MD i wybierz „Odinstaluj”. Twoje pliki .md zostają nietknięte.</p></details>
     </div>
@@ -409,7 +410,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         Zainstaluj na telefonie
       </button>
     </div>
-    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.3.1</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.3.2</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">
