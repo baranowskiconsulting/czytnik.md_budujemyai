@@ -16,6 +16,7 @@ Baranowski, BudujemyAI. Licencja Apache 2.0.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -37,6 +38,9 @@ PLIK_USTAWIEN = FOLDER / "ustawienia.json"
 PLIK_ULUBIONYCH = FOLDER / "ulubione.json"  # odnośniki do plików .md + foldery porządkujące (--ulubione zmienia)
 PROFIL_PRZEGLADARKI = FOLDER / ".profil"
 PORT_DOMYSLNY = 8797
+# Odcisk kodu serwera: uruchamiacz porównuje go z serwerem, który już działa w tle (np. sprzed aktualizacji)
+# i wymienia go, gdy się różni — inaczej nowe okno rozmawiałoby ze starym serwerem bez nowych funkcji.
+KOD = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
 WYGASANIE_S = 300  # serwer kończy pracę, gdy przez tyle sekund żadne okno nie dało znaku życia
 MAKS_DOPOWIEDZENIA = 60 * 1024 * 1024  # 60 MB (obrazki są w środku pliku)
 ROZSZERZENIA_OBRAZOW = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif"}
@@ -369,7 +373,8 @@ class Obsluga(BaseHTTPRequestHandler):
             self.server.ostatni_znak = time.time()  # każde zapytanie okna = znak życia
         try:
             if sciezka == "/api/ping":
-                return self._json({"app": NAZWA_APLIKACJI, "vault": self.server.nazwa_folderu, "folder": self.server.vault is not None})
+                return self._json({"app": NAZWA_APLIKACJI, "vault": self.server.nazwa_folderu,
+                                   "folder": self.server.vault is not None, "kod": KOD})
             if sciezka == "/api/drzewo":
                 if p.get("odswiez"):
                     self.server.indeks.odswiez()
@@ -498,6 +503,9 @@ class Obsluga(BaseHTTPRequestHandler):
                         x["sciezka"] = str(rozwiaz_md(self.server.vault, x["sciezka"]))
                 zapisz_atomowo(PLIK_ULUBIONYCH, json.dumps({"wersja": 1, "elementy": elementy}, ensure_ascii=False, indent=1).encode("utf-8"))
                 return self._json({"ok": True})
+            if sciezka == "/api/zakoncz":  # uruchamiacz wymienia serwer po aktualizacji czytnika
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return self._json({"ok": True})
             if sciezka == "/api/wybierz-folder":
                 wynik_f: dict = {}
 
@@ -554,12 +562,45 @@ def uruchom_serwer(vault: Path | None, port: int, wygasanie: bool) -> None:
 
 # --------------------------------------------------------------------------- uruchamiacz
 
-def serwer_dziala(port: int) -> bool:
+def stan_serwera(port: int) -> dict | None:
+    """Odpowiedź /api/ping serwera czytnika na tym porcie albo None, gdy go nie ma."""
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1.5) as r:
-            return json.loads(r.read()).get("app") == NAZWA_APLIKACJI
+            dane = json.loads(r.read())
+            return dane if dane.get("app") == NAZWA_APLIKACJI else None
     except (OSError, ValueError):
-        return False
+        return None
+
+
+def serwer_dziala(port: int) -> bool:
+    return stan_serwera(port) is not None
+
+
+def zatrzymaj_serwer(port: int) -> None:
+    """Wyłącza serwer czytnika działający w tle (np. starszą wersję). Najpierw grzecznie przez /api/zakoncz;
+    serwer sprzed wersji 1.5.1 tego nie zna, więc wtedy kończymy jego proces (tylko czytnik.py --serwer na tym porcie)."""
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/zakoncz", data=b"{}", method="POST",
+                                     headers={"Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=2).close()
+    except OSError:
+        pass
+    for _ in range(20):
+        if not serwer_dziala(port):
+            return
+        time.sleep(0.1)
+    if os.name == "nt":
+        polecenie = (
+            "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | Where-Object { "
+            "$_.CommandLine -like '*czytnik.py*' -and $_.CommandLine -like '*--serwer*' -and "
+            f"$_.CommandLine -like '*--port {port}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", polecenie], capture_output=True, timeout=20,
+                       creationflags=subprocess.CREATE_NO_WINDOW)
+    for _ in range(30):
+        if not serwer_dziala(port):
+            return
+        time.sleep(0.1)
 
 
 def znajdz_przegladarke() -> str | None:
@@ -593,7 +634,11 @@ def przygotuj_adres(argument_pliku: str | None, port: int) -> str | None:
     otwiera dowolne pliki .md, a folder można wybrać później w czytniku."""
     vault_p = folder_z_ustawien(wczytaj_ustawienia())
 
-    if not serwer_dziala(port):
+    stan = stan_serwera(port)
+    if stan is not None and stan.get("kod") != KOD:  # w tle działa starszy serwer (sprzed aktualizacji)
+        zatrzymaj_serwer(port)
+        stan = None
+    if stan is None:
         flagi = 0
         if os.name == "nt":
             flagi = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW

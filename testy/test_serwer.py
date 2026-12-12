@@ -209,6 +209,34 @@ class TestSerwera(unittest.TestCase):
                 self.assertEqual(kod, 400)
             self.assertEqual(len(json.loads(plik.read_text(encoding="utf-8"))["elementy"]), 2)
 
+    def test_kod_i_zakonczenie(self):
+        kod, cialo = self.zapytaj("/api/ping")
+        self.assertEqual(json.loads(cialo)["kod"], czytnik.KOD)
+        kod, _ = self.zapytaj("/api/zakoncz", {}, origin=False)
+        self.assertEqual(kod, 403)  # obca strona nie wyłączy serwera
+
+    def test_wymiana_starego_serwera(self):
+        """Uruchamiacz wyłącza serwer z innym kodem (sprzed aktualizacji) i startuje nowy."""
+        from unittest import mock
+
+        stary = czytnik.Serwer(("127.0.0.1", 8795), None, wygasanie=False)
+        watek = threading.Thread(target=stary.serve_forever, daemon=True)
+        watek.start()
+        with mock.patch.object(czytnik, "KOD", "inny-kod"):
+            czytnik.zatrzymaj_serwer(8795)
+        watek.join(timeout=5)
+        stary.server_close()
+        self.assertFalse(watek.is_alive())
+        self.assertFalse(czytnik.serwer_dziala(8795))
+        with mock.patch.object(czytnik, "stan_serwera", return_value={"app": "czytnik-md", "kod": "stary"}), \
+             mock.patch.object(czytnik, "zatrzymaj_serwer") as zatrzymaj, \
+             mock.patch.object(czytnik, "serwer_dziala", return_value=True), \
+             mock.patch.object(czytnik.subprocess, "Popen") as popen, \
+             mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}):
+            self.assertEqual(czytnik.przygotuj_adres(None, 8795), "http://127.0.0.1:8795/")
+            zatrzymaj.assert_called_once_with(8795)
+            popen.assert_called_once()
+
     def test_statyczne_bez_wyjscia(self):
         kod, cialo = self.zapytaj("/")
         self.assertEqual(kod, 200)
@@ -271,7 +299,7 @@ class TestBezFolderu(unittest.TestCase):
         self.assertTrue((self.pliki / "Notatka ółż.dopowiedzenia.json").is_file())
         # przygotuj_adres bez folderu: bez okna wyboru, od razu adres
         with mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}), \
-             mock.patch.object(czytnik, "serwer_dziala", return_value=True), \
+             mock.patch.object(czytnik, "stan_serwera", return_value={"app": "czytnik-md", "kod": czytnik.KOD}), \
              mock.patch.object(czytnik, "wybierz_folder_okienkiem") as okno:
             self.assertEqual(czytnik.przygotuj_adres(None, 8797), "http://127.0.0.1:8797/")
             adres = czytnik.przygotuj_adres(str(self.md), 8797)
@@ -318,7 +346,7 @@ class TestAdresu(unittest.TestCase):
             poza = Path(tmp) / "poza.md"
             poza.write_text("x", encoding="utf-8")
             with mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={"vault": str(vault)}), \
-                 mock.patch.object(czytnik, "serwer_dziala", return_value=True):
+                 mock.patch.object(czytnik, "stan_serwera", return_value={"app": "czytnik-md", "kod": czytnik.KOD}):
                 self.assertEqual(czytnik.przygotuj_adres(None, 8797), "http://127.0.0.1:8797/")
                 self.assertEqual(czytnik.przygotuj_adres(str(plik), 8797),
                                  "http://127.0.0.1:8797/#p=Folder/Scenariusz%20%C3%B3%C5%82%C5%BC.md")
