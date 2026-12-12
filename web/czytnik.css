@@ -379,11 +379,20 @@ body.gra .szczelina .strefa, body.edycja .szczelina .strefa { display: none; }
 .dop-tresc:empty { display: none; }
 
 .dop-edytor textarea {
-  display: block; width: 100%; min-height: 90px; margin-top: .5em; padding: .6em .75em; resize: vertical;
+  display: block; width: 100%; min-height: 90px; margin-top: .5em; padding: .6em .75em; resize: none;
   font: inherit; font-size: .95em; line-height: 1.5; color: var(--tekst-mocny);
   background: var(--tlo); border: 1px solid var(--ramka-mocna); border-radius: 6px; outline: none;
 }
 .dop-edytor textarea:focus { border-color: rgba(var(--dop), .8); box-shadow: 0 0 0 3px rgba(var(--dop), .18); }
+.uchwyt-wysokosci {
+  position: relative; height: 12px; margin: 1px 0 -4px; cursor: ns-resize; touch-action: none; border-radius: 4px;
+}
+.uchwyt-wysokosci::after {
+  content: ""; position: absolute; left: 50%; top: 4px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px;
+  background: var(--ramka-mocna); transition: background .12s, width .12s, margin .12s;
+}
+.uchwyt-wysokosci:hover::after, .uchwyt-wysokosci.ciagniety::after { width: 72px; margin-left: -36px; background: rgb(var(--dop)); }
+body.ciagniecie-wysokosci, body.ciagniecie-wysokosci * { cursor: ns-resize !important; user-select: none; }
 .dop-edytor.upuszczanie { outline: 2px dashed rgb(var(--dop)); outline-offset: 3px; }
 .miniatury { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .miniatury:empty { display: none; }
@@ -525,6 +534,8 @@ body.gra .graj .ik-pauza { display: block; }
   .dop-akcje button { padding: 6px 12px; font-size: 13px; }
   .dop-dol { flex-wrap: wrap; }
   .dop-dol .podp { display: none; }
+  .uchwyt-wysokosci { height: 22px; margin: 0 0 -6px; }
+  .uchwyt-wysokosci::after { top: 8px; }
   .przycisk { padding: 9px 14px; }
   .wlasciwosci { grid-template-columns: 92px 1fr; }
 

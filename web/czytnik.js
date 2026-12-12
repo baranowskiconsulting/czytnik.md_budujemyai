@@ -1341,6 +1341,7 @@
     ed.className = "dop-edytor";
     ed.innerHTML = '<div class="dop-naglowek">' + IK_DOP + "<span>" + (d ? "Edycja dopowiedzenia" : "Nowe dopowiedzenie") + "</span></div>" +
       '<textarea placeholder="Dopisz swoje dopowiedzenie… Obrazek wklejasz Ctrl+V albo przeciągasz tutaj."></textarea>' +
+      '<div class="uchwyt-wysokosci" title="Przeciągnij w dół albo w górę, żeby zmienić wysokość pola (dwuklik: domyślna)"></div>' +
       '<div class="miniatury"></div>' +
       '<div class="dop-dol"><span class="podp">Ctrl+Enter — zapisz · Esc — anuluj</span>' +
       '<button class="przycisk" data-akcja="obrazek">Dodaj obrazek</button>' +
@@ -1386,9 +1387,40 @@
       else if (b.dataset.akcja === "obrazek") $("plik-obrazka").click();
     });
     if (pliki && pliki.length) dodajObrazy(pliki);
+    podepnijUchwytWysokosci(E.ta, ed.querySelector(".uchwyt-wysokosci"));
     E.ta.focus();
     const r = ed.getBoundingClientRect(), p = $("przewijak").getBoundingClientRect();
     if (r.bottom > p.bottom - 90 || r.top < p.top) $("przewijak").scrollTop += r.top - p.top - p.height * 0.3;
+  }
+
+  // Wysokość pola dopowiedzenia: złap dolną krawędź (uchwyt pod polem) i przeciągnij w dół albo w górę.
+  // Czytnik pamięta wybraną wysokość dla kolejnych dopowiedzeń; dwuklik na uchwycie przywraca domyślną.
+  const WYS_MIN = 90;
+  function podepnijUchwytWysokosci(ta, uchwyt) {
+    const zapisana = LS.get("wysokoscDopowiedzenia", 0);
+    if (zapisana >= WYS_MIN) ta.style.height = zapisana + "px";
+    uchwyt.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const startY = e.clientY, startH = ta.offsetHeight;
+      const maks = () => Math.max(WYS_MIN, Math.round(innerHeight * 0.85));
+      uchwyt.classList.add("ciagniety");
+      document.body.classList.add("ciagniecie-wysokosci");
+      const ruch = (ev) => { ta.style.height = Math.min(maks(), Math.max(WYS_MIN, startH + ev.clientY - startY)) + "px"; };
+      const koniec = () => {
+        window.removeEventListener("pointermove", ruch);
+        window.removeEventListener("pointerup", koniec);
+        window.removeEventListener("pointercancel", koniec);
+        uchwyt.classList.remove("ciagniety");
+        document.body.classList.remove("ciagniecie-wysokosci");
+        LS.set("wysokoscDopowiedzenia", ta.offsetHeight);
+        ta.focus();
+      };
+      window.addEventListener("pointermove", ruch);
+      window.addEventListener("pointerup", koniec);
+      window.addEventListener("pointercancel", koniec);
+    });
+    uchwyt.addEventListener("dblclick", () => { ta.style.height = ""; LS.set("wysokoscDopowiedzenia", 0); ta.focus(); });
   }
 
   function rysujMiniatury() {
