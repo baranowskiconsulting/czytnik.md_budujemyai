@@ -516,6 +516,8 @@
       e.preventDefault();
       pokazMenuPliku(e.clientX, e.clientY, p);
     });
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => zacznijCiagniecieUlub(e, p, false));
     return el;
   }
 
@@ -702,15 +704,256 @@
     rysujKarty();
   }
 
-  function pokazMenuPliku(x, y, sciezka) {
+  // Menu prawego przycisku: pozycje = [{tekst, skrot?, akcja}] albo {naglowek} / {sep: true}.
+  function pokazMenu(x, y, pozycje) {
     const m = $("menu-pliku");
-    m.dataset.sciezka = sciezka;
+    m.innerHTML = "";
+    for (const p of pozycje) {
+      if (p.sep) { m.appendChild(document.createElement("hr")); continue; }
+      if (p.naglowek) { const n = document.createElement("div"); n.className = "menu-naglowek"; n.textContent = p.naglowek; m.appendChild(n); continue; }
+      const b = document.createElement("button");
+      b.setAttribute("role", "menuitem");
+      b.textContent = p.tekst;
+      if (p.skrot) { const s = document.createElement("span"); s.textContent = p.skrot; b.appendChild(s); }
+      if (p.niebezpieczne) b.classList.add("niebezpieczne");
+      b.addEventListener("click", () => { schowajMenuPliku(); p.akcja(); });
+      m.appendChild(b);
+    }
     m.hidden = false;
     const r = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + "px";
     m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
   }
   const schowajMenuPliku = () => { $("menu-pliku").hidden = true; };
+
+  function pokazMenuPliku(x, y, sciezka) {
+    const ulub = jestUlubiony(sciezka);
+    pokazMenu(x, y, [
+      { tekst: "Otwórz", akcja: () => otworzWKarcie(sciezka, false) },
+      { tekst: "Otwórz w nowej karcie", skrot: "Ctrl+klik", akcja: () => otworzWKarcie(sciezka, true) },
+      { sep: true },
+      ulub ? { tekst: "Usuń z ulubionych", akcja: () => usunZUlubionych(sciezka) }
+        : { tekst: "Dodaj do ulubionych", skrot: "♡", akcja: () => dodajDoUlubionych(sciezka, null) },
+    ]);
+  }
+
+  // ------------------------------------------------------------------ ulubione (serce, klawisz Y)
+  // Odnośniki do plików .md (nic nie jest kopiowane) i foldery, które je porządkują (jeden poziom).
+  // Zapis: ulubione.json obok czytnika (pełne ścieżki, więc działa też bez folderu z notatkami);
+  // na telefonie w pamięci aplikacji. Element pliku z serwera: {typ, sciezka (do otwarcia), nazwa, istnieje}.
+  const U = { elementy: [], wczytane: false };
+  const otwarteUlub = new Set(LS.get("ulubZwiniete", []));   // tu trzymamy ZWINIĘTE foldery
+
+  const wszystkiePlikiUlub = () => U.elementy.flatMap((e) => (e.typ === "folder" ? e.elementy : [e]));
+  const jestUlubiony = (sciezka) => wszystkiePlikiUlub().some((p) => p.sciezka === sciezka);
+
+  async function wczytajUlubione() {
+    try {
+      const d = await api("api/ulubione");
+      U.elementy = Array.isArray(d.elementy) ? d.elementy : [];
+      U.wczytane = true;
+    } catch (e) { U.elementy = []; }
+    rysujUlubione();
+  }
+
+  async function zapiszUlubione() {
+    const bez = (p) => ({ typ: "plik", sciezka: p.sciezka });
+    const elementy = U.elementy.map((e) => (e.typ === "folder" ? { typ: "folder", id: e.id, nazwa: e.nazwa, elementy: e.elementy.map(bez) } : bez(e)));
+    try {
+      await api("api/ulubione", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ elementy }) });
+    } catch (e) { toast("Nie udało się zapisać ulubionych: " + e.message, true); }
+    await wczytajUlubione();
+  }
+
+  function wyjmijZUlubionych(sciezka) { // usuwa plik z listy (z folderu też); zwraca element albo null
+    for (const lista of [U.elementy, ...U.elementy.filter((e) => e.typ === "folder").map((f) => f.elementy)]) {
+      const i = lista.findIndex((p) => p.typ === "plik" && p.sciezka === sciezka);
+      if (i >= 0) return lista.splice(i, 1)[0];
+    }
+    return null;
+  }
+
+  function wstawDoUlubionych(el, folderId) {
+    const f = folderId && U.elementy.find((e) => e.typ === "folder" && e.id === folderId);
+    if (f) { f.elementy.push(el); otwarteUlub.delete(folderId); LS.set("ulubZwiniete", [...otwarteUlub]); }
+    else U.elementy.push(el);
+  }
+
+  async function dodajDoUlubionych(sciezka, folderId) {
+    if (!sciezka) return;
+    const byl = wyjmijZUlubionych(sciezka);
+    wstawDoUlubionych(byl || { typ: "plik", sciezka, nazwa: nazwaPliku(sciezka), istnieje: true }, folderId);
+    if (!byl) toast("Dodano do ulubionych: " + nazwaPliku(sciezka));
+    await zapiszUlubione();
+  }
+
+  async function usunZUlubionych(sciezka) {
+    if (!wyjmijZUlubionych(sciezka)) return;
+    toast("Usunięto z ulubionych: " + nazwaPliku(sciezka));
+    await zapiszUlubione();
+  }
+
+  function przelaczUlubiony() {
+    if (!S.sciezka) { toast("Najpierw otwórz plik", true); return; }
+    if (jestUlubiony(S.sciezka)) usunZUlubionych(S.sciezka); else dodajDoUlubionych(S.sciezka, null);
+  }
+
+  // nazwa folderu wpisywana w wierszu listy (nowy folder albo zmiana nazwy)
+  function poleNazwy(cel, poczatek, gotowe) {
+    const wej = document.createElement("input");
+    wej.className = "ulub-nazwa-pole";
+    wej.value = poczatek;
+    wej.placeholder = "Nazwa folderu";
+    cel.replaceWith(wej);
+    wej.focus();
+    wej.select();
+    let koniec = false;
+    const zakoncz = (zapisz) => {
+      if (koniec) return;
+      koniec = true;
+      const n = wej.value.trim();
+      if (zapisz && n) gotowe(n); else rysujUlubione();
+    };
+    wej.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); zakoncz(true); }
+      else if (e.key === "Escape") { e.preventDefault(); zakoncz(false); }
+    });
+    wej.addEventListener("blur", () => zakoncz(true));
+  }
+
+  function nowyFolderUlub() {
+    if (document.body.classList.contains("bez-ulub")) przelaczPanel("bez-ulub", "btn-ulub");
+    const wiersz = document.createElement("div");
+    $("ulub-lista").prepend(wiersz);
+    const pusto = $("ulub-lista").querySelector(".spis-pusto");
+    if (pusto) pusto.remove();
+    poleNazwy(wiersz, "", async (nazwa) => {
+      U.elementy.unshift({ typ: "folder", id: "f" + Date.now().toString(36), nazwa, elementy: [] });
+      await zapiszUlubione();
+    });
+  }
+
+  async function usunFolderUlub(f) {
+    const ile = f.elementy.length;
+    if (!(await potwierdz("Usunąć folder „" + f.nazwa + "”?", ile ? "Pliki z folderu (" + ile + ") zostaną w Ulubionych, poza folderem." : "Folder jest pusty."))) return;
+    const i = U.elementy.indexOf(f);
+    U.elementy.splice(i, 1, ...f.elementy);
+    await zapiszUlubione();
+  }
+
+  // przeciąganie: plik z listy plików albo z Ulubionych → folder albo główna lista Ulubionych
+  const TYP_CIAGNIECIA = "text/x-czytnik-plik";
+  function zacznijCiagniecieUlub(e, sciezka, zUlubionych) {
+    e.dataTransfer.setData(TYP_CIAGNIECIA, JSON.stringify({ sciezka, zUlubionych }));
+    e.dataTransfer.setData("text/plain", sciezka);
+    e.dataTransfer.effectAllowed = "copyMove";
+  }
+  function celUpuszczenia(el, folderId) {
+    el.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes(TYP_CIAGNIECIA)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      for (const x of document.querySelectorAll(".cel-upuszczenia")) if (x !== el) x.classList.remove("cel-upuszczenia");
+      el.classList.add("cel-upuszczenia");
+    });
+    el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove("cel-upuszczenia"); });
+    el.addEventListener("drop", (e) => {
+      const dane = e.dataTransfer.getData(TYP_CIAGNIECIA);
+      el.classList.remove("cel-upuszczenia");
+      if (!dane) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { sciezka } = JSON.parse(dane);
+      dodajDoUlubionych(sciezka, folderId);
+    });
+  }
+
+  const IK_SERCE = '<svg class="serce-ik" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+  function wierszPlikuUlub(p, folder) {
+    const el = document.createElement("div");
+    el.className = "wezel plik ulub-plik" + (p.sciezka === S.sciezka ? " aktywny" : "") + (p.istnieje === false ? " brak" : "");
+    el.title = p.istnieje === false ? "Nie ma tego pliku: " + p.sciezka : p.sciezka;
+    el.innerHTML = IK_PLIK + '<span class="nazwa"></span>';
+    el.querySelector(".nazwa").textContent = p.nazwa || nazwaPliku(p.sciezka);
+    el.addEventListener("click", (e) => {
+      if (p.istnieje === false) { toast("Nie ma tego pliku: " + p.sciezka, true); return; }
+      if (e.ctrlKey || e.metaKey) otworzWKarcie(p.sciezka, true); else otworzWKarcie(p.sciezka, false);
+      if (TELEFON.matches) wysun(null);
+    });
+    el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
+    el.addEventListener("auxclick", (e) => { if (e.button === 1 && p.istnieje !== false) { e.preventDefault(); otworzWKarcie(p.sciezka, true); } });
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const foldery = U.elementy.filter((x) => x.typ === "folder" && x !== folder);
+      const poz = [];
+      if (p.istnieje !== false) poz.push({ tekst: "Otwórz", akcja: () => otworzWKarcie(p.sciezka, false) },
+        { tekst: "Otwórz w nowej karcie", skrot: "Ctrl+klik", akcja: () => otworzWKarcie(p.sciezka, true) }, { sep: true });
+      if (foldery.length || folder) {
+        poz.push({ naglowek: "Przenieś do folderu" });
+        for (const f of foldery) poz.push({ tekst: f.nazwa, akcja: () => dodajDoUlubionych(p.sciezka, f.id) });
+        if (folder) poz.push({ tekst: "Bez folderu", akcja: () => dodajDoUlubionych(p.sciezka, null) });
+        poz.push({ sep: true });
+      }
+      poz.push({ tekst: "Usuń z ulubionych", niebezpieczne: true, akcja: () => usunZUlubionych(p.sciezka) });
+      pokazMenu(e.clientX, e.clientY, poz);
+    });
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => zacznijCiagniecieUlub(e, p.sciezka, true));
+    return el;
+  }
+
+  function rysujUlubione() {
+    const lista = $("ulub-lista");
+    lista.innerHTML = "";
+    const foldery = U.elementy.filter((e) => e.typ === "folder");
+    const pliki = U.elementy.filter((e) => e.typ !== "folder");
+    for (const f of foldery) {
+      const zwiniety = otwarteUlub.has(f.id);
+      const el = document.createElement("div");
+      el.className = "wezel folder ulub-folder" + (zwiniety ? "" : " otwarty");
+      el.innerHTML = IK_STRZALKA + '<span class="nazwa"></span><span class="ile"></span>';
+      el.querySelector(".nazwa").textContent = f.nazwa;
+      el.querySelector(".ile").textContent = f.elementy.length || "";
+      el.title = f.nazwa;
+      el.addEventListener("click", () => { // bez przerysowania listy, żeby działał dwuklik (zmiana nazwy)
+        const zwin = !otwarteUlub.has(f.id);
+        if (zwin) otwarteUlub.add(f.id); else otwarteUlub.delete(f.id);
+        LS.set("ulubZwiniete", [...otwarteUlub]);
+        el.classList.toggle("otwarty", !zwin);
+        el.nextElementSibling.hidden = zwin;
+      });
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        pokazMenu(e.clientX, e.clientY, [
+          { tekst: "Zmień nazwę", akcja: () => poleNazwy(el.querySelector(".nazwa"), f.nazwa, async (n) => { f.nazwa = n; await zapiszUlubione(); }) },
+          { tekst: "Usuń folder", niebezpieczne: true, akcja: () => usunFolderUlub(f) },
+        ]);
+      });
+      el.addEventListener("dblclick", (e) => { e.preventDefault(); poleNazwy(el.querySelector(".nazwa"), f.nazwa, async (n) => { f.nazwa = n; await zapiszUlubione(); }); });
+      celUpuszczenia(el, f.id);
+      lista.appendChild(el);
+      const dzieci = document.createElement("div");
+      dzieci.className = "dzieci";
+      dzieci.hidden = zwiniety;
+      if (!f.elementy.length) dzieci.innerHTML = '<div class="ulub-pusty-folder">przeciągnij tu plik</div>';
+      for (const p of f.elementy) dzieci.appendChild(wierszPlikuUlub(p, f));
+      celUpuszczenia(dzieci, f.id);
+      lista.appendChild(dzieci);
+    }
+    for (const p of pliki) lista.appendChild(wierszPlikuUlub(p, null));
+    if (!U.elementy.length) lista.innerHTML = '<div class="spis-pusto">Kliknij ♡ przy nazwie pliku albo przeciągnij tu plik z listy.</div>';
+    odswiezSerce();
+  }
+
+  function odswiezSerce() {
+    const b = $("btn-serce");
+    b.hidden = !S.sciezka;
+    const ulub = !!S.sciezka && jestUlubiony(S.sciezka);
+    b.classList.toggle("aktywne", ulub);
+    b.title = ulub ? "W ulubionych — kliknij, żeby usunąć" : "Dodaj do ulubionych";
+  }
 
   // ------------------------------------------------------------------ otwieranie plików
   function idzDo(sciezka, naglowek) {
@@ -745,6 +988,7 @@
     catch (e) { S.dop = normalizujDop({}); toast("Nie udało się wczytać dopowiedzeń: " + e.message, true); }
     LS.set("ostatni", S.sciezka);
     ustawKarte(S.sciezka);
+    if (U.wczytane) rysujUlubione();
     document.title = dane.nazwa + " — Czytnik MD";
     const czesci = TELEFON.matches ? dane.czesci.slice(-1) : dane.czesci; // telefon: tylko nazwa pliku
     $("okruszki").innerHTML = czesci.map((c, i) => (i === czesci.length - 1 ? "<b>" + esc(c) + "</b>" : esc(c))).join('<span class="sep">\\</span>');
@@ -1340,7 +1584,7 @@
   }
 
   function przelaczPanel(klasa, przycisk) {
-    if (TELEFON.matches) { wysun({ "bez-spisu": "spis", "bez-dop": "dop", "bez-drzewa": "drzewo" }[klasa]); return; }
+    if (TELEFON.matches) { wysun({ "bez-spisu": "spis", "bez-dop": "dop", "bez-drzewa": "drzewo", "bez-ulub": "drzewo" }[klasa]); return; }
     const ukryty = document.body.classList.toggle(klasa);
     LS.set(klasa, ukryty);
     $(przycisk).classList.toggle("wlaczony", !ukryty);
@@ -1570,6 +1814,12 @@
     $("btn-spis").addEventListener("click", () => przelaczPanel("bez-spisu", "btn-spis"));
     $("btn-drzewo").addEventListener("click", () => przelaczPanel("bez-drzewa", "btn-drzewo"));
     $("btn-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
+    $("btn-ulub").addEventListener("click", () => przelaczPanel("bez-ulub", "btn-ulub"));
+    $("zwin-ulub").addEventListener("click", () => przelaczPanel("bez-ulub", "btn-ulub"));
+    $("btn-ulub-folder").addEventListener("click", (e) => { e.stopPropagation(); nowyFolderUlub(); });
+    $("btn-ulub-dodaj").addEventListener("click", () => { if (S.sciezka) dodajDoUlubionych(S.sciezka, null); else toast("Najpierw otwórz plik", true); });
+    $("btn-serce").addEventListener("click", przelaczUlubiony);
+    celUpuszczenia($("ulub"), null);
     $("zwin-dop").addEventListener("click", () => przelaczPanel("bez-dop", "btn-dop"));
     $("btn-cofnij").addEventListener("click", () => krokHistorii(true));
     $("btn-usun-wszystkie").addEventListener("click", (e) => { e.stopPropagation(); usunWszystkieDop(); });
@@ -1648,16 +1898,10 @@
       if (a) { e.preventDefault(); otworzLink(a, true); }
     });
 
-    // menu prawego przycisku na pliku
-    $("menu-pliku").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-akcja]");
-      if (!b) return;
-      const p = $("menu-pliku").dataset.sciezka;
-      schowajMenuPliku();
-      otworzWKarcie(p, b.dataset.akcja === "nowa");
-    });
+    // menu prawego przycisku: zamyka je kliknięcie obok, przewinięcie, utrata okna
     document.addEventListener("mousedown", (e) => { if (!e.target.closest("#menu-pliku")) schowajMenuPliku(); });
     $("drzewo-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
+    $("ulub-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
     window.addEventListener("blur", schowajMenuPliku);
     window.addEventListener("resize", schowajMenuPliku);
 
@@ -1705,6 +1949,7 @@
       else if (k === "e" || k === "E") panelKlawiszem("bez-spisu", "btn-spis");
       else if (k === "r" || k === "R") panelKlawiszem("bez-dop", "btn-dop");
       else if (k === "t" || k === "T") panelKlawiszem("bez-drzewa", "btn-drzewo");
+      else if (k === "y" || k === "Y") panelKlawiszem("bez-ulub", "btn-ulub");
       else if (k === "n" || k === "N") otworzEdytor({ k: blokCzytania() });
       else if (k === "?") przelaczOkienko("okno-pomoc");
       else if (k === "Home") { $("przewijak").scrollTop = 0; P.pozycja = 0; }
@@ -1733,13 +1978,14 @@
     $("chk-linie").checked = LS.get("linie", false);
     $("chk-linia").checked = LS.get("liniaCzytania", false);
     // pierwsze uruchomienie: spis i pliki widoczne, lista dopowiedzeń schowana; potem czytnik pamięta wybór
-    for (const [klasa, przycisk, domyslnie] of [["bez-spisu", "btn-spis", false], ["bez-dop", "btn-dop", true], ["bez-drzewa", "btn-drzewo", false]]) {
+    for (const [klasa, przycisk, domyslnie] of [["bez-spisu", "btn-spis", false], ["bez-dop", "btn-dop", true], ["bez-drzewa", "btn-drzewo", false], ["bez-ulub", "btn-ulub", false]]) {
       const ukryty = TELEFON.matches ? false : LS.get(klasa, domyslnie);
       document.body.classList.toggle(klasa, ukryty);
       $(przycisk).classList.toggle("wlaczony", !ukryty && !TELEFON.matches);
     }
     podlacz();
     wczytajDrzewo(false);
+    wczytajUlubione();
     if (TELEFON.matches) K.lista = K.lista.slice(K.akt, K.akt + 1); // telefon: jeden plik naraz
     rysujKarty();
     const zAdresu = new URLSearchParams(location.hash.slice(1)).get("p");

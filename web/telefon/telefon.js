@@ -40,7 +40,8 @@
   const Z = { folder: null, dostep: "brak", opfs: null, indeks: null, czas: 0 };
 
   async function przygotuj() {
-    Z.opfs = await (await navigator.storage.getDirectory()).getDirectoryHandle("na-telefonie", { create: true });
+    Z.korzen = await navigator.storage.getDirectory();
+    Z.opfs = await Z.korzen.getDirectoryHandle("na-telefonie", { create: true });
     try { Z.folder = (await kv("get", "folder")) || null; } catch (e) { Z.folder = null; }
     if (Z.folder) {
       try { Z.dostep = (await Z.folder.queryPermission({ mode: "readwrite" })) === "granted" ? "ok" : "prosba"; }
@@ -146,6 +147,15 @@
         dane.mtime = f.lastModified;
         return json(dane);
       }
+      if (sciezka === "api/ulubione") {
+        // ulubione na telefonie: plik w pamięci aplikacji; ścieżki jak w liście plików (folder / „Na telefonie”)
+        let dane = { elementy: [] };
+        try { dane = JSON.parse(await (await (await Z.korzen.getFileHandle("ulubione.json")).getFile()).text()); } catch (e) { /* jeszcze nie ma */ }
+        const ind = await indeks(false);
+        const widok = (x) => ({ typ: "plik", sciezka: x.sciezka, nazwa: x.sciezka.split("/").pop().replace(/\.md$/i, ""), istnieje: ind.has(x.sciezka) });
+        const elementy = (dane.elementy || []).map((e) => (e.typ === "folder" ? Object.assign({}, e, { elementy: (e.elementy || []).map(widok) }) : widok(e)));
+        return json({ wersja: 1, elementy });
+      }
       if (sciezka === "api/zasob") {
         const plik = await (await znajdzZasob(p.nazwa, p.obok || "")).getFile();
         const roz = plik.name.split(".").pop().toLowerCase();
@@ -172,6 +182,19 @@
       await zapis.write(JSON.stringify(dane, null, 1));
       await zapis.close();
       return json({ ok: true, mtime: (await cel.getFile()).lastModified });
+    }
+    if (z.metoda === "POST" && sciezka === "api/ulubione") {
+      const dane = JSON.parse(z.cialo || "{}");
+      if (!Array.isArray(dane.elementy)) throw blad(400, "zły format");
+      const plik = (x) => { if (!x || x.typ !== "plik" || typeof x.sciezka !== "string" || !/\.md$/i.test(x.sciezka)) throw blad(400, "zły wpis"); return { typ: "plik", sciezka: x.sciezka }; };
+      const elementy = dane.elementy.map((e) => (e && e.typ === "folder"
+        ? { typ: "folder", id: String(e.id), nazwa: String(e.nazwa || "Folder").trim().slice(0, 120) || "Folder", elementy: (e.elementy || []).map(plik) }
+        : plik(e)));
+      const cel = await Z.korzen.getFileHandle("ulubione.json", { create: true });
+      const zapis = await cel.createWritable();
+      await zapis.write(JSON.stringify({ wersja: 1, elementy }));
+      await zapis.close();
+      return json({ ok: true });
     }
     if (z.metoda === "POST" && sciezka === "api/zapisz-jako") {
       // nowy .md z dopowiedzeniami: w folderze obok źródła; plik „Na telefonie” → kopia tutaj + Pobrane (robi strona)

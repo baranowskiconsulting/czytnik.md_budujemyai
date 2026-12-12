@@ -34,6 +34,7 @@ NAZWA_APLIKACJI = "czytnik-md"
 FOLDER = Path(__file__).resolve().parent
 WEB = FOLDER / "web"
 PLIK_USTAWIEN = FOLDER / "ustawienia.json"
+PLIK_ULUBIONYCH = FOLDER / "ulubione.json"  # odnośniki do plików .md + foldery porządkujące (--ulubione zmienia)
 PROFIL_PRZEGLADARKI = FOLDER / ".profil"
 PORT_DOMYSLNY = 8797
 WYGASANIE_S = 300  # serwer kończy pracę, gdy przez tyle sekund żadne okno nie dało znaku życia
@@ -255,6 +256,37 @@ def zapisz_atomowo(cel: Path, dane: bytes) -> None:
     os.replace(tymczasowy, cel)
 
 
+def sprawdz_ulubione(dane: object) -> list:
+    """Ulubione: lista plików i folderów (jeden poziom). Plik = {"typ": "plik", "sciezka"},
+    folder = {"typ": "folder", "id", "nazwa", "elementy": [pliki]}. Zwraca oczyszczoną listę elementów."""
+    if not isinstance(dane, dict) or not isinstance(dane.get("elementy"), list):
+        raise ValueError("zły format")
+
+    def plik(e: object) -> dict:
+        if not isinstance(e, dict) or e.get("typ") != "plik" or not isinstance(e.get("sciezka"), str):
+            raise ValueError("zły wpis")
+        return {"typ": "plik", "sciezka": e["sciezka"]}
+
+    wynik = []
+    for e in dane["elementy"]:
+        if isinstance(e, dict) and e.get("typ") == "folder":
+            if not isinstance(e.get("id"), str) or not isinstance(e.get("nazwa"), str) or not isinstance(e.get("elementy"), list):
+                raise ValueError("zły folder")
+            wynik.append({"typ": "folder", "id": e["id"], "nazwa": e["nazwa"].strip()[:120] or "Folder",
+                          "elementy": [plik(x) for x in e["elementy"]]})
+        else:
+            wynik.append(plik(e))
+    return wynik
+
+
+def wczytaj_ulubione() -> list:
+    try:
+        dane = json.loads(PLIK_ULUBIONYCH.read_text(encoding="utf-8"))
+        return sprawdz_ulubione(dane)
+    except (OSError, ValueError):
+        return []
+
+
 def sprawdz_dopowiedzenia(dane: object) -> dict:
     if not isinstance(dane, dict) or not isinstance(dane.get("dopowiedzenia"), list):
         raise ValueError("zły format")
@@ -367,6 +399,16 @@ class Obsluga(BaseHTTPRequestHandler):
                 dane = json.loads(dp.read_text(encoding="utf-8"))
                 dane["mtime"] = dp.stat().st_mtime
                 return self._json(dane)
+            if sciezka == "/api/ulubione":
+                vault = self.server.vault
+
+                def widok(e: dict) -> dict:
+                    p = Path(e["sciezka"])
+                    return {"typ": "plik", "sciezka": opis_sciezki(vault, p)["sciezka"], "nazwa": p.stem, "istnieje": p.is_file()}
+
+                elementy = [dict(e, elementy=[widok(x) for x in e["elementy"]]) if e["typ"] == "folder" else widok(e)
+                            for e in wczytaj_ulubione()]
+                return self._json({"wersja": 1, "elementy": elementy})
             if sciezka == "/api/zasob":
                 obok = None
                 if p.get("obok"):
@@ -449,6 +491,13 @@ class Obsluga(BaseHTTPRequestHandler):
                 self.server.indeks.odswiez()
                 opis = opis_sciezki(self.server.vault, cel)
                 return self._json({"ok": True, "plik": opis["sciezka"], "wVaulcie": opis["wVaulcie"]})
+            if sciezka == "/api/ulubione":
+                elementy = sprawdz_ulubione(json.loads(cialo.decode("utf-8")))
+                for e in elementy:  # ścieżki zawsze pełne: działają po zmianie folderu z notatkami
+                    for x in (e["elementy"] if e["typ"] == "folder" else [e]):
+                        x["sciezka"] = str(rozwiaz_md(self.server.vault, x["sciezka"]))
+                zapisz_atomowo(PLIK_ULUBIONYCH, json.dumps({"wersja": 1, "elementy": elementy}, ensure_ascii=False, indent=1).encode("utf-8"))
+                return self._json({"ok": True})
             if sciezka == "/api/wybierz-folder":
                 wynik_f: dict = {}
 
@@ -596,12 +645,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--serwer", action="store_true", help="uruchom sam serwer")
     parser.add_argument("--vault", help="folder z notatkami (nadpisuje ustawienia)")
     parser.add_argument("--bez-folderu", action="store_true", help="serwer bez folderu z notatkami (np. do testów)")
+    parser.add_argument("--ulubione", help="plik z ulubionymi (domyślnie ulubione.json obok czytnika; np. do testów)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("CZYTNIK_PORT", PORT_DOMYSLNY)))
     parser.add_argument("--bez-wygasania", action="store_true", help="serwer nie wyłącza się sam")
     parser.add_argument("--adres", action="store_true",
                         help="przygotuj serwer i wypisz adres strony zamiast otwierać przeglądarkę (dla CzytnikMD.exe)")
     a = parser.parse_args(argv)
 
+    if a.ulubione:
+        global PLIK_ULUBIONYCH
+        PLIK_ULUBIONYCH = Path(a.ulubione).resolve()
     if a.serwer:
         if a.vault and not Path(a.vault).is_dir():
             print("Nie ma takiego folderu: " + a.vault, file=sys.stderr)

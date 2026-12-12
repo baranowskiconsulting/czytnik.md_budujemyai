@@ -119,6 +119,31 @@ body.ciagniecie-karty, body.ciagniecie-karty * { user-select: none; cursor: grab
 .menu-pliku button { display: flex; align-items: center; gap: 16px; padding: 7px 10px; border-radius: 5px; text-align: left; color: var(--tekst); }
 .menu-pliku button:hover { background: var(--tlo-hover); color: var(--tekst-mocny); }
 .menu-pliku button span { margin-left: auto; color: var(--tekst-slaby); font-size: 12px; }
+.menu-pliku hr { border: 0; border-top: 1px solid var(--ramka); margin: 4px 6px; }
+.menu-pliku .menu-naglowek { padding: 6px 10px 2px; font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--tekst-slaby); }
+.menu-pliku button.niebezpieczne:hover { color: #e5484d; background: rgba(229, 72, 77, .12); }
+
+/* ulubione: górna część kolumny plików (Y), pliki pod spodem (T) */
+.drzewo .pliki-czesc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ulub { flex: 0 1 auto; max-height: 45%; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--ramka); }
+body.bez-drzewa .ulub { flex: 1; max-height: none; border-bottom: 0; }
+.ulub .spis-gora { gap: 2px; margin-bottom: 2px; }
+.ulub .zwin svg { width: 16px; height: 16px; }
+.ulub-lista { overflow-y: auto; padding: 0 6px 10px; font-size: 13px; user-select: none; }
+.ulub-lista .spis-pusto { padding: 2px 8px 6px; font-size: 12.5px; line-height: 1.45; }
+.ulub-folder .ile { margin-left: auto; font-size: 11px; color: var(--tekst-slaby); padding-left: 8px; }
+.ulub-plik.brak .nazwa { color: var(--tekst-slaby); text-decoration: line-through; text-decoration-color: rgba(229, 72, 77, .7); }
+.ulub-pusty-folder { padding: 4px 8px; font-size: 12px; color: var(--tekst-slaby); font-style: italic; }
+.cel-upuszczenia { background: rgba(var(--dop), .16) !important; outline: 1px dashed rgba(var(--dop), .7); outline-offset: -1px; border-radius: 5px; }
+.ulub-nazwa-pole {
+  display: block; width: calc(100% - 4px); margin: 2px; height: 28px; padding: 0 8px; border-radius: 5px; outline: none;
+  border: 1px solid rgba(var(--dop), .8); background: var(--tlo); color: var(--tekst-mocny); font: inherit; font-size: 13px;
+}
+.serce { display: grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; margin: 0 4px 0 2px; border-radius: 6px; color: var(--tekst-slaby); }
+.serce svg { width: 17px; height: 17px; }
+.serce:hover { background: var(--tlo-hover); color: #e5484d; }
+.serce.aktywne { color: #e5484d; }
+.serce.aktywne svg { fill: currentColor; }
 .okruszki-rzad { display: flex; align-items: center; height: 34px; padding: 0 10px 0 16px; background: var(--tlo); border-top: 1px solid var(--ramka); }
 .okruszki { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tekst-slaby); font-size: 13px; }
 .okruszki b { color: var(--tekst); font-weight: 400; }
@@ -181,7 +206,8 @@ body.ciagniecie-karty, body.ciagniecie-karty * { user-select: none; cursor: grab
 .wezel .folder-w { font-size: 11px; color: var(--tekst-slaby); margin-left: auto; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .dzieci { margin-left: 13px; border-left: 1px solid var(--ramka); padding-left: 2px; }
 
-body.bez-spisu .spis, body.bez-drzewa .drzewo, body.bez-dop .dop-panel { display: none; }
+body.bez-spisu .spis, body.bez-drzewa.bez-ulub .drzewo, body.bez-dop .dop-panel { display: none; }
+body.bez-drzewa .pliki-czesc, body.bez-ulub .ulub { display: none; }
 body.skupienie .spis, body.skupienie .drzewo, body.skupienie .dop-panel { display: none; }
 
 /* lista dopowiedzeń: kolumna między tekstem a plikami */
@@ -482,6 +508,9 @@ body.gra .graj .ik-pauza { display: block; }
   .drzewo, .dop-panel { right: 0; }
   body[data-wysuniety="spis"] .spis, body[data-wysuniety="drzewo"] .drzewo, body[data-wysuniety="dop"] .dop-panel { display: flex; }
   .dop-poz { padding: 10px 10px 10px 8px; font-size: 14px; }
+  #btn-ulub, #zwin-ulub { display: none; }   /* telefon: Ulubione zawsze na górze wysuwanej listy plików */
+  .ulub-lista { font-size: 14px; }
+  .serce { width: 26px; height: 36px; margin: 0; }
   body[data-wysuniety] .uklad::after { content: ""; position: absolute; inset: 0; z-index: 24; background: rgba(0, 0, 0, .38); }
   .zwin { width: 40px; height: 40px; font-size: 22px; }
   .spis-poz { padding: 9px 12px; font-size: 14px; }

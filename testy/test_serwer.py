@@ -169,6 +169,46 @@ class TestSerwera(unittest.TestCase):
             self.assertEqual(kod, 403)
             okno.assert_not_called()
 
+    def test_ulubione(self):
+        from unittest import mock
+
+        plik = Path(self.tmp.name) / "ulubione-test.json"
+        zewn = self.poza / "zewn.md"
+        with mock.patch.object(czytnik, "PLIK_ULUBIONYCH", plik):
+            kod, cialo = self.zapytaj("/api/ulubione")
+            self.assertEqual(json.loads(cialo), {"wersja": 1, "elementy": []})
+            dane = {"elementy": [
+                {"typ": "folder", "id": "f1", "nazwa": " Nagrania ", "elementy": [{"typ": "plik", "sciezka": "Notatki/Scenariusz ółż.md"}]},
+                {"typ": "plik", "sciezka": str(zewn)},
+            ]}
+            kod, _ = self.zapytaj("/api/ulubione", dane, origin=False)
+            self.assertEqual(kod, 403)
+            self.assertFalse(plik.exists())
+            kod, cialo = self.zapytaj("/api/ulubione", dane)
+            self.assertEqual(kod, 200, cialo)
+            zapis = json.loads(plik.read_text(encoding="utf-8"))
+            self.assertEqual(Path(zapis["elementy"][0]["elementy"][0]["sciezka"]),
+                             (self.vault / "Notatki" / "Scenariusz ółż.md").resolve())  # względna → pełna
+            self.assertEqual(zapis["elementy"][0]["nazwa"], "Nagrania")
+            kod, cialo = self.zapytaj("/api/ulubione")
+            el = json.loads(cialo)["elementy"]
+            self.assertEqual(el[0]["elementy"][0], {"typ": "plik", "sciezka": "Notatki/Scenariusz ółż.md", "nazwa": "Scenariusz ółż", "istnieje": True})
+            self.assertEqual((el[1]["nazwa"], el[1]["istnieje"]), ("zewn", True))
+            # plik usunięty z dysku zostaje na liście jako nieistniejący
+            zapasowy = zewn.read_bytes()
+            zewn.unlink()
+            try:
+                el = json.loads(self.zapytaj("/api/ulubione")[1])["elementy"]
+                self.assertFalse(el[1]["istnieje"])
+            finally:
+                zewn.write_bytes(zapasowy)
+            # zły format i plik, który nie jest .md
+            for zly in ({"elementy": [{"typ": "folder", "id": "x", "nazwa": "a", "elementy": [{"typ": "folder"}]}]},
+                        {"elementy": [{"typ": "plik", "sciezka": str(self.poza / "tajne.txt")}]}):
+                kod, _ = self.zapytaj("/api/ulubione", zly)
+                self.assertEqual(kod, 400)
+            self.assertEqual(len(json.loads(plik.read_text(encoding="utf-8"))["elementy"]), 2)
+
     def test_statyczne_bez_wyjscia(self):
         kod, cialo = self.zapytaj("/")
         self.assertEqual(kod, 200)

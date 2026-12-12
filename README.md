@@ -20,6 +20,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
 - **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
 - **Karty**: prawy przycisk na pliku w liście → *Otwórz w nowej karcie* (albo Ctrl+klik / środkowy przycisk, także na linkach `[[...]]`). Karty są na górze okna, kliknięcie przełącza plik, każda pamięta miejsce czytania; `Ctrl+Tab` / `Ctrl+Shift+Tab` przełącza, `Ctrl+W` albo × zamyka, a kolejność zmieniasz, przeciągając kartę myszą w lewo albo w prawo. Karty zostają po ponownym uruchomieniu (na telefonie jeden plik naraz).
+- **Ulubione** (serce w pasku, klawisz `Y`): odnośniki do plików `.md` (nic nie jest kopiowane, dopowiedzenia zostają przy oryginale) w górnej części kolumny plików. Serce ♡ przy nazwie pliku dodaje albo usuwa, prawy przycisk na pliku w liście też. Foldery tematyczne (ikona folderu z plusem), przeciąganie plików myszą do folderów i z listy plików, prawy przycisk: przenieś, zmień nazwę, usuń. Zapis w `ulubione.json` obok czytnika (pełne ścieżki, więc działa też bez folderu z notatkami); na telefonie w pamięci aplikacji.
 - **Odświeżanie na żywo**: gdy plik zmieni się na dysku (np. poprawi go Claude), czytnik odświeża widok i zostaje w tym samym miejscu.
 - **Pamięta** miejsce czytania w każdym pliku, rozmiar tekstu, szerokość kolumny i tempo.
 
@@ -53,6 +54,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `E` | spis treści — pokaż / schowaj |
 | `R` | lista dopowiedzeń — pokaż / schowaj |
 | `T` | szukaj w plikach i lista plików — pokaż / schowaj |
+| `Y` | ulubione — pokaż / schowaj |
 | `F` | tryb skupienia (bez paneli) |
 | `P` | jasny / ciemny |
 | `Alt+Q` / `Alt+E` | cofnij / ponów zmianę dopowiedzeń (także „usuń wszystkie”) |
