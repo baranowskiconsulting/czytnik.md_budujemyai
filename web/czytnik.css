@@ -444,6 +444,7 @@ body.gra .graj .ik-pauza { display: block; }
 
 .okienko {
   position: fixed; top: 76px; right: 14px; z-index: 30; width: 330px; padding: 12px 14px;
+  max-height: calc(100vh - 90px); overflow-y: auto; overscroll-behavior: contain; /* długa ściąga w niskim oknie */
   background: var(--tlo-karty); border: 1px solid var(--ramka-mocna); border-radius: 10px; box-shadow: var(--cien); font-size: 13px;
 }
 .okienko .wiersz { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
