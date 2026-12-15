@@ -35,7 +35,9 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 
 1. Pobierz repozytorium (zielony przycisk **Code → Download ZIP** i rozpakuj, albo `git clone`), np. do `C:\dev\czytnik-md`. Folder musi mieć prawo zapisu (czytnik trzyma obok siebie `CzytnikMD.exe`, ustawienia i profil okna). Jeśli go nie ma (np. `C:\Program Files`), `Zainstaluj.cmd` sam skopiuje czytnik do `%LOCALAPPDATA%\Programs\Czytnik MD` i zainstaluje stamtąd.
 2. Kliknij dwukrotnie **`Zainstaluj.cmd`**. Na pulpicie i w menu Start pojawi się ikona **„Czytnik MD”** (także po `Dodaj do menu.cmd` i przy każdej aktualizacji), a pliki `.md` dostaną w menu prawego przycisku **Otwórz za pomocą → Czytnik MD** oraz osobną pozycję **„Otwórz w Czytniku MD”** (w Windows 11 pod *Pokaż więcej opcji*). Żeby `.md` otwierały się w czytniku dwuklikiem: *Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze*.
-3. Uruchom ikonę i otwórz dowolny plik `.md` (przycisk **Otwórz plik .md**). Folder z notatkami (np. vault Obsidiana) jest opcjonalny: wskażesz go przyciskiem **Wybierz folder z notatkami** albo w ustawieniach tekstu (Aa), a dostaniesz listę plików, wyszukiwarkę i linki `[[...]]`. Jeśli instalator nie zostawi ikony na pulpicie, czytnik doda ją sam przy pierwszym uruchomieniu.
+3. Uruchom ikonę i otwórz dowolny plik `.md` (ikona folderu w pasku → **Otwórz plik .md**). Folder z notatkami (np. vault Obsidiana) jest opcjonalny: otworzysz go tą samą ikoną → **Otwórz folder**, a dostaniesz listę plików, wyszukiwarkę i linki `[[...]]`. Przy następnym uruchomieniu czytnik sam wraca do folderu i kart. Jeśli instalator nie zostawi ikony na pulpicie, czytnik doda ją sam przy pierwszym uruchomieniu.
+
+Aktualizacja: zamknij czytnik, rozpakuj nowy ZIP gdziekolwiek i uruchom z niego `Zainstaluj.cmd`. Instalator znajdzie zainstalowany czytnik (po ikonie na pulpicie albo w `%LOCALAPPDATA%\Programs`) i zaktualizuje go w miejscu, więc folder, ulubione i karty zostają.
 
 Bez instalacji też zadziała: `pythonw czytnik.py` albo `pythonw czytnik.py "C:\ścieżka\do\pliku.md"`.
 
@@ -80,7 +82,9 @@ Bezpieczeństwo:
 - czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json` oraz nowe pliki `.md` z „Zapisz jako” (w miejscu wybranym w systemowym oknie, nigdy w miejsce pliku źródłowego), i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
 - strona ma politykę CSP: skrypty wpisane w plikach Markdown się nie uruchamiają.
 
-Ustawienia lokalne (folder notatek, opcjonalny) są w `ustawienia.json` obok `czytnik.py`. Folder zmienisz w czytniku (Aa → Folder z notatkami) albo usuwając ten plik. Serwer bez folderu: `python czytnik.py --serwer --bez-folderu`.
+Ustawienia lokalne (folder notatek, opcjonalny) są w `ustawienia.json` obok `czytnik.py`. Folder zmienisz w czytniku (ikona folderu → Otwórz folder, albo Aa → Folder z notatkami) albo usuwając ten plik. Jeśli folderu przy starcie nie widać (np. Dysk Google dopiero się uruchamia), czytnik czeka i dołącza go sam.
+
+Gdy serwer w tle zniknie przy otwartym oknie, okno uruchamia go ponownie i powtarza zapytanie. Uśpienie laptopa nie liczy się jako brak okna. Powody startu, końca i błędy serwera są w `serwer.log` obok czytnika (bez treści notatek). Serwer bez folderu: `python czytnik.py --serwer --bez-folderu`.
 
 ## Budowa
 

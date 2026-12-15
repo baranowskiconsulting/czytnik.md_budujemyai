@@ -23,8 +23,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Czytnik MD BudujemyAI")]
 [assembly: AssemblyCompany("BudujemyAI")]
 [assembly: AssemblyCopyright("Copyright 2026 Daniel Baranowski, BudujemyAI")]
-[assembly: AssemblyVersion("1.5.3.0")]
-[assembly: AssemblyFileVersion("1.5.3.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 static class Program
 {
@@ -79,7 +79,7 @@ static class Program
     static string Cytuj(string s) { return "\"" + s + "\""; }
 
     // czytnik.py --adres: folder notatek (pierwsze uruchomienie), serwer w tle, adres strony
-    static string PobierzAdres(string plik)
+    public static string PobierzAdres(string plik)
     {
         string argumenty = Cytuj(Path.Combine(Folder, "czytnik.py")) + " --adres";
         if (plik != null) argumenty += " " + Cytuj(plik);
@@ -241,17 +241,42 @@ class OknoCzytnika : Form
             }
         };
 
-        // wiadomosci ze strony: "ukryj:1", "ukryj:0", "stan", "pdf:<folder>|<nazwa.pdf>"
+        // wiadomosci ze strony: "ukryj:1", "ukryj:0", "stan", "serwer", "pdf:<folder>|<nazwa.pdf>"
         web.CoreWebView2.WebMessageReceived += delegate (object o, CoreWebView2WebMessageReceivedEventArgs e)
         {
             string w;
             try { w = e.TryGetWebMessageAsString(); } catch (Exception) { return; }
             if (w.StartsWith("pdf:")) { ZapiszPdf(w.Substring(4)); return; }
+            if (w == "serwer") { WznowSerwer(null); return; }
             if (w == "ukryj:1") Ukryj(true);
             else if (w == "ukryj:0") Ukryj(false);
             WyslijStan();
         };
-        web.CoreWebView2.NavigationCompleted += delegate { WyslijStan(); };
+        web.CoreWebView2.NavigationCompleted += delegate (object o, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (e.IsSuccess) { probyStrony = 0; WyslijStan(); return; }
+            // serwer zniknal, zanim strona zdazyla sie wczytac: uruchom go i sprobuj jeszcze raz
+            if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled || probyStrony >= 3) return;
+            probyStrony++;
+            Program.Dziennik("Strona sie nie wczytala (" + e.WebErrorStatus + "), proba " + probyStrony);
+            WznowSerwer(delegate { web.CoreWebView2.Navigate(adres); });
+        };
+    }
+
+    // Serwer w tle moze zniknac przy otwartym oknie. Strona prosi wtedy wiadomoscia "serwer", a okno
+    // uruchamia go tak samo jak przy starcie (czytnik.py --adres nic nie zmienia, gdy serwer dziala).
+    bool wznawianie;
+    int probyStrony;
+    void WznowSerwer(Action potem)
+    {
+        if (wznawianie) return;
+        wznawianie = true;
+        Program.Dziennik("Wznawiam serwer w tle");
+        Task.Run(delegate { Program.PobierzAdres(null); }).ContinueWith(delegate
+        {
+            wznawianie = false;
+            if (potem != null && !IsDisposed) potem();
+        }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     static string Poczatek(string url)

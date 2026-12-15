@@ -285,7 +285,7 @@ class TestBezFolderu(unittest.TestCase):
         from unittest import mock
 
         kod, cialo = self.zapytaj("/api/drzewo")
-        self.assertEqual((kod, json.loads(cialo)), (200, {"vault": "", "folder": False, "pliki": []}))
+        self.assertEqual((kod, json.loads(cialo)), (200, {"vault": "", "folder": False, "czeka": "", "pliki": []}))
         q = urllib.parse.quote(str(self.md))
         kod, cialo = self.zapytaj("/api/plik?sciezka=" + q)
         self.assertEqual(kod, 200)
@@ -324,12 +324,124 @@ class TestBezFolderu(unittest.TestCase):
              mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}), \
              mock.patch.object(czytnik, "zapisz_ustawienia", side_effect=zapisane.update):
             kod, cialo = self.zapytaj("/api/wybierz-folder", {})
-            self.assertEqual((kod, json.loads(cialo)), (200, {"ok": True, "vault": "vault"}))
+            self.assertEqual((kod, json.loads(cialo)), (200, {"ok": True, "vault": "vault", "poprzedni": None}))
         self.assertEqual(Path(zapisane["vault"]), self.vault.resolve())
         kod, cialo = self.zapytaj("/api/drzewo")
-        self.assertEqual(json.loads(cialo), {"vault": "vault", "folder": True, "pliki": ["Folder/W vaulcie.md"]})
+        self.assertEqual(json.loads(cialo), {"vault": "vault", "folder": True, "czeka": "", "pliki": ["Folder/W vaulcie.md"]})
         kod, _ = self.zapytaj("/api/plik?sciezka=" + urllib.parse.quote("Folder/W vaulcie.md"))
         self.assertEqual(kod, 200)
+
+
+class TestFolderPozniej(unittest.TestCase):
+    """Po starcie komputera dysk z folderem (np. Dysk Google) pojawia się dopiero po chwili albo na chwilę znika."""
+
+    PORT = 8794
+    zapytaj = TestBezFolderu.zapytaj
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.vault = Path(self.tmp.name).resolve() / "Mój vault"
+        self.serwer = czytnik.Serwer(("127.0.0.1", self.PORT), None, wygasanie=False, zapisany=self.vault)
+        threading.Thread(target=self.serwer.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.serwer.shutdown()
+        self.serwer.server_close()
+        self.tmp.cleanup()
+
+    def podlacz_dysk(self):
+        (self.vault / "Folder").mkdir(parents=True)
+        (self.vault / "Folder" / "Plik.md").write_text("# Plik", encoding="utf-8")
+        self.serwer._proba = 0  # bez czekania sekundy między próbami
+
+    def test_folder_dolacza_sie_sam(self):
+        kod, cialo = self.zapytaj("/api/drzewo")
+        self.assertEqual((kod, json.loads(cialo)), (200, {"vault": "", "folder": False, "czeka": "Mój vault", "pliki": []}))
+        for adres in ("/api/plik", "/api/stan", "/api/dopowiedzenia"):
+            kod, cialo = self.zapytaj(adres + "?sciezka=Folder/Plik.md")
+            self.assertEqual((kod, json.loads(cialo)["czeka"]), (503, "Mój vault"))
+        kod, _ = self.zapytaj("/api/ulubione", {"elementy": [{"typ": "plik", "sciezka": "Folder/Plik.md"}]})
+        self.assertEqual(kod, 503)  # nie zapisujemy ulubionych, dopóki nie znamy pełnej ścieżki
+        self.podlacz_dysk()
+        kod, cialo = self.zapytaj("/api/plik?sciezka=Folder/Plik.md")
+        self.assertEqual((kod, json.loads(cialo)["sciezka"]), (200, "Folder/Plik.md"))
+        kod, cialo = self.zapytaj("/api/drzewo")
+        self.assertEqual(json.loads(cialo), {"vault": "Mój vault", "folder": True, "czeka": "", "pliki": ["Folder/Plik.md"]})
+
+    def test_folder_znika_na_chwile(self):
+        self.podlacz_dysk()
+        self.assertEqual(self.zapytaj("/api/drzewo")[0], 200)
+        schowany = self.vault.with_name("schowany")
+        self.vault.rename(schowany)
+        kod, cialo = self.zapytaj("/api/drzewo?odswiez=1")
+        dane = json.loads(cialo)
+        self.assertEqual((dane["czeka"], dane["pliki"]), ("Mój vault", ["Folder/Plik.md"]))  # lista nie znika
+        kod, _ = self.zapytaj("/api/stan?sciezka=Folder/Plik.md")
+        self.assertEqual(kod, 503)  # a nie „plik i dopowiedzenia skasowane”
+        schowany.rename(self.vault)
+        self.assertEqual(self.zapytaj("/api/stan?sciezka=Folder/Plik.md")[0], 200)
+
+    def test_brak_dysku_to_nie_brak_pliku(self):
+        wolna = next(l for l in "QWZYXVU" if not Path(l + ":\\").exists())
+        kod, cialo = self.zapytaj("/api/plik?sciezka=" + urllib.parse.quote(wolna + ":\\Notatki\\a.md"))
+        self.assertEqual((kod, json.loads(cialo)["czeka"]), (503, "dysk " + wolna + ":"))
+        kod, _ = self.zapytaj("/api/plik?sciezka=" + urllib.parse.quote(str(Path(self.tmp.name) / "nie ma.md")))
+        self.assertEqual(kod, 404)
+
+    def test_wybor_innego_folderu_w_trakcie_czekania(self):
+        from unittest import mock
+
+        inny = Path(self.tmp.name).resolve() / "inny"
+        inny.mkdir()
+        with mock.patch.object(czytnik, "wybierz_folder_okienkiem", return_value=str(inny)), \
+             mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}), \
+             mock.patch.object(czytnik, "zapisz_ustawienia"):
+            _, cialo = self.zapytaj("/api/wybierz-folder", {})
+        self.assertEqual(json.loads(cialo), {"ok": True, "vault": "inny", "poprzedni": str(self.vault)})
+        self.assertEqual(json.loads(self.zapytaj("/api/ping")[1])["czeka"], "")
+
+    def test_nieoczekiwany_blad_daje_odpowiedz(self):
+        from unittest import mock
+
+        with mock.patch.object(czytnik, "opis_sciezki", side_effect=RuntimeError("bum")):
+            self.podlacz_dysk()
+            kod, cialo = self.zapytaj("/api/plik?sciezka=Folder/Plik.md")
+        self.assertEqual(kod, 500)  # wcześniej: zerwane połączenie, w oknie „Failed to fetch”
+        self.assertIn("serwer.log", json.loads(cialo)["blad"])
+
+
+class TestWygasania(unittest.TestCase):
+    """Serwer w tle wyłącza się bez okien, ale nie po uśpieniu laptopa."""
+
+    PORT = 8793
+
+    def setUp(self):
+        self.serwer = czytnik.Serwer(("127.0.0.1", self.PORT), None, wygasanie=True)
+        self.t = self.serwer.ostatni_znak
+
+    def tearDown(self):
+        self.serwer.server_close()
+
+    def kroki(self, od, do):
+        return any([self.serwer.wygasl(self.t + i) for i in range(od, do + 1, 10)])
+
+    def test_bez_okna_wygasa(self):
+        self.assertFalse(self.kroki(10, 300))
+        self.assertTrue(self.kroki(310, 310))
+
+    def test_uspienie_to_nie_brak_okna(self):
+        self.assertFalse(self.kroki(10, 100))
+        noc = 8 * 3600
+        self.assertFalse(self.kroki(noc, noc + 290))  # po wybudzeniu okno ma pełne 5 minut, żeby się odezwać
+        self.assertTrue(self.kroki(noc + 310, noc + 310))  # a bez okna serwer dalej kończy pracę
+
+    def test_cofniety_zegar(self):
+        self.assertFalse(self.serwer.wygasl(self.t - 3600))
+        self.assertFalse(self.serwer.wygasl(self.t - 3590))
+
+    def test_jeden_serwer_na_porcie(self):
+        with self.assertRaises(OSError):
+            czytnik.Serwer(("127.0.0.1", self.PORT), None, wygasanie=False)
 
 
 class TestAdresu(unittest.TestCase):

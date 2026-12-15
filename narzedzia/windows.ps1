@@ -164,10 +164,51 @@ function Folder-Zapisywalny([string]$f) {
     try { [IO.File]::WriteAllText($proba, 'x'); Remove-Item $proba -Force; return $true } catch { return $false }
 }
 
-if ($Akcja -ne 'usun-menu' -and -not (Folder-Zapisywalny $Folder)) {
-    $cel = Join-Path $env:LOCALAPPDATA 'Programs\Czytnik MD'
-    Write-Host "Folder $Folder jest tylko do odczytu (np. Program Files)."
-    Write-Host "Kopiuje czytnik do $cel i instaluje stamtad..."
+# Aktualizacja: nowy ZIP rozpakowany obok starego czytnika. Ustawienia, ulubione i karty leza w folderze
+# zainstalowanego czytnika, wiec nowa wersja idzie do niego, a nie powstaje druga, pusta instalacja.
+# Szukamy go przez ikone na pulpicie, potem w %LOCALAPPDATA%\Programs. Repozytorium gita pomijamy.
+function Zainstalowany-Folder {
+    $kandydaci = @()
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Czytnik MD.lnk'
+    if (Test-Path $lnk) {
+        try { $kandydaci += (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).WorkingDirectory } catch {}
+    }
+    $kandydaci += (Join-Path $env:LOCALAPPDATA 'Programs\Czytnik MD')
+    foreach ($k in $kandydaci) {
+        if (-not $k) { continue }
+        $k = $k.TrimEnd('\')
+        if ($k -eq $Folder.TrimEnd('\')) { return $null }   # instalacja uruchomiona z wlasnego folderu
+        if ((Test-Path (Join-Path $k 'czytnik.py')) -and -not (Test-Path (Join-Path $k '.git')) -and (Folder-Zapisywalny $k)) { return $k }
+    }
+    return $null
+}
+
+# Otwarte okno blokuje CzytnikMD.exe i biblioteki, wiec prosimy o jego zamkniecie (niczego nie zamykamy sami).
+function Poczekaj-Na-Zamkniecie([string]$f) {
+    $exe = Join-Path $f 'CzytnikMD.exe'
+    $koniec = (Get-Date).AddMinutes(5)
+    $powiedziane = $false
+    while (Get-Process CzytnikMD -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+        if (-not $powiedziane) { Write-Host 'Zamknij okno Czytnika MD - instalacja ruszy sama.'; $powiedziane = $true }
+        if ((Get-Date) -gt $koniec) { Write-Host 'BLAD: okno Czytnika MD jest nadal otwarte. Zamknij je i uruchom Zainstaluj.cmd jeszcze raz.'; exit 1 }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+$cel = $null
+if ($Akcja -ne 'usun-menu') {
+    if (-not (Test-Path (Join-Path $Folder '.git'))) { $cel = Zainstalowany-Folder }
+    if ($cel) {
+        Write-Host "Znalazlem zainstalowany czytnik: $cel"
+        Write-Host 'Aktualizuje go (folder z notatkami, ulubione i karty zostaja)...'
+    } elseif (-not (Folder-Zapisywalny $Folder)) {
+        $cel = Join-Path $env:LOCALAPPDATA 'Programs\Czytnik MD'
+        Write-Host "Folder $Folder jest tylko do odczytu (np. Program Files)."
+        Write-Host "Kopiuje czytnik do $cel i instaluje stamtad..."
+    }
+    if ($cel) { Poczekaj-Na-Zamkniecie $cel } else { Poczekaj-Na-Zamkniecie $Folder }
+}
+if ($cel) {
     & robocopy $Folder $cel /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { Write-Host 'BLAD: nie udalo sie skopiowac czytnika. Rozpakuj ZIP np. do C:\Programy\Czytnik MD.'; exit 1 }
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $cel 'narzedzia\windows.ps1') -Akcja $Akcja

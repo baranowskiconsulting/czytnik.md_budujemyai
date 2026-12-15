@@ -21,6 +21,10 @@
     bloki: [], // {hash, tekst, el, szczelina}
     dop: { dopowiedzenia: [], obrazy: {}, mtime: null },
     pliki: [], vault: "",
+    czeka: "",         // folder z notatkami, którego jeszcze nie widać (np. Dysk Google dopiero startuje)
+    oczekiwany: null,  // {sciezka, naglowek, nowa}: plik do otwarcia, gdy pojawi się jego dysk
+    bezListy: false,   // lista plików się nie wczytała — spróbujemy ponownie
+    przywroc: false,   // ponowne otwarcie tego samego pliku ma wrócić do miejsca czytania
     edytor: null, czekaRender: false, slowa: 0,
   };
 
@@ -37,10 +41,40 @@
   }
 
   async function api(sciezka, opcje) {
-    const r = await fetch(sciezka, opcje);
+    let r;
+    try { r = await fetch(sciezka, opcje); }
+    catch (e) { // serwer w tle nie odpowiada (np. zniknął po uśpieniu laptopa): wznów go i zapytaj jeszcze raz
+      if (!(await wznowSerwer(!!(opcje && opcje.wTle)))) throw new Error("czytnik nie odpowiada. Zamknij go i otwórz ponownie");
+      r = await fetch(sciezka, opcje);
+    }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.blad || "HTTP " + r.status); e.status = r.status; e.dane = j; throw e; }
     return j;
+  }
+
+  // Pliki podaje mały serwer w tle. Gdy zniknie, okno (CzytnikMD.exe) uruchamia go ponownie na wiadomość
+  // „serwer”, a strona czeka, aż zacznie odpowiadać. Wszystkie zapytania czekają na jedno wznowienie.
+  let wznawianie = null, wznowNieWczesniej = 0;
+  const serwerOdpowiada = () => fetch("api/ping").then((r) => r.ok, () => false);
+
+  function wznowSerwer(wTle) {
+    if (window.CzytnikTelefon) return Promise.resolve(false); // telefon: pliki czyta sama strona
+    if (wznawianie) return wznawianie;
+    if (wTle && Date.now() < wznowNieWczesniej) return Promise.resolve(false);
+    const proba = async () => {
+      if (await serwerOdpowiada()) return true; // chwilowe zerwanie
+      if (!wTle) toast("Łączę ponownie z plikami…");
+      if (OKNO) OKNO.postMessage("serwer");
+      const koniec = Date.now() + (OKNO ? 30000 : 4000);
+      while (Date.now() < koniec) {
+        await new Promise((ok) => setTimeout(ok, 400));
+        if (await serwerOdpowiada()) return true;
+      }
+      wznowNieWczesniej = Date.now() + 300000; // samo z siebie próbuj najwyżej co 5 minut, kliknięcie zawsze próbuje
+      return false;
+    };
+    wznawianie = proba().finally(() => { wznawianie = null; });
+    return wznawianie;
   }
 
   let toastCzas = 0;
@@ -464,6 +498,7 @@
       if (!trafienia.length) lista.innerHTML = '<div class="wezel" style="cursor:default;color:var(--tekst-slaby)">Brak plików</div>';
       return;
     }
+    if (S.czeka && !S.pliki.length) { lista.appendChild(blokCzekania(false)); return; }
     if (S.folder === false && !window.CzytnikTelefon) { lista.appendChild(blokBezFolderu(false)); return; }
     if (S.sciezka) {
       const cz = S.sciezka.split("/");
@@ -527,9 +562,12 @@
     if (akt) akt.scrollIntoView({ block: "nearest" });
   }
 
-  async function wczytajDrzewo(odswiez) {
+  async function wczytajDrzewo(odswiez, wTle) {
     try {
-      const d = await api("api/drzewo" + (odswiez ? "?odswiez=1" : ""));
+      const d = await api("api/drzewo" + (odswiez ? "?odswiez=1" : ""), { wTle });
+      S.bezListy = false;
+      if (wTle && d.czeka && d.czeka === S.czeka) return; // dalej czekamy na ten sam folder: nic nowego do pokazania
+      S.czeka = d.czeka || "";
       S.pliki = d.pliki;
       S.vault = d.vault;
       S.folder = d.folder !== false; // telefon nie wysyła tego pola: tam folder wybiera się w menu „Otwórz”
@@ -539,7 +577,8 @@
       oznaczBrakujaceLinki();
       odswiezFolder();
     } catch (e) {
-      $("drzewo-lista").innerHTML = '<div class="wezel">Nie udało się wczytać plików</div>';
+      S.bezListy = true;
+      if (!S.pliki.length) $("drzewo-lista").innerHTML = '<div class="wezel">Nie udało się wczytać plików</div>';
     }
   }
 
@@ -560,6 +599,51 @@
     return el;
   }
 
+  // Folder wybrany wcześniej, którego chwilowo nie widać (po starcie komputera Dysk Google podłącza się
+  // dopiero po chwili). Czytnik sprawdza co 3 s i sam wczytuje listę, ulubione i plik z karty.
+  function blokCzekania(duzy) {
+    const el = document.createElement("div");
+    el.className = "bez-folderu" + (duzy ? " powitanie" : "");
+    if (!duzy) {
+      el.innerHTML = "<p>Czekam na folder „<b></b>”. Lista plików pojawi się sama.</p>";
+      el.querySelector("b").textContent = S.czeka;
+      return el;
+    }
+    el.innerHTML = "<h2>Czekam na folder z notatkami</h2>" +
+      "<p>Folderu „<b></b>” jeszcze nie widać, na przykład dlatego, że Dysk Google dopiero się uruchamia. Gdy się pojawi, otworzę go sam, razem z Twoimi kartami.</p>" +
+      '<div class="opcje"><button class="przycisk" data-akcja="folder"><b>Wybierz inny folder</b><span>jeśli folder został przeniesiony albo ma inną nazwę</span></button></div>';
+    el.querySelector("p b").textContent = S.czeka;
+    el.querySelector('[data-akcja="folder"]').addEventListener("click", wybierzFolder);
+    return el;
+  }
+
+  async function sprawdzCzekanie() {
+    const o = S.oczekiwany;
+    if (o) {
+      try { await api("api/stan?sciezka=" + q(o.sciezka), { wTle: true }); }
+      catch (e) { if (!e.dane || e.dane.czeka) return; } // nadal nie ma dysku albo serwera
+    }
+    await wczytajDrzewo(true, true);
+    if (S.czeka) return;
+    wczytajUlubione();
+    toast("Folder z notatkami jest już dostępny");
+    if (!o || S.oczekiwany !== o) return; // w międzyczasie otwarto coś innego
+    S.oczekiwany = null;
+    K.nowa = o.nowa;
+    await otworz(o.sciezka, o.naglowek);
+  }
+
+  // przycisk „Otwórz” w pasku: pojedynczy plik albo cały folder z notatkami
+  function pokazMenuOtwierania() {
+    const r = $("btn-otworz").getBoundingClientRect();
+    const poz = [
+      { tekst: "Otwórz plik .md…", akcja: otworzPlikZDysku },
+      { tekst: "Otwórz folder (np. vault Obsidiana)…", akcja: wybierzFolder },
+    ];
+    if (S.folder || S.czeka) poz.push({ sep: true }, { podpis: "Otwarty folder: " + (S.czeka || S.vault) });
+    pokazMenu(r.left, r.bottom + 6, poz);
+  }
+
   async function otworzPlikZDysku() {
     try {
       const odp = await api("api/wybierz-plik", { method: "POST" });
@@ -571,17 +655,30 @@
     try {
       const odp = await api("api/wybierz-folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (odp.anulowano) return;
-      toast("Folder z notatkami: " + odp.vault);
+      S.oczekiwany = null;
+      if (odp.poprzedni) { // karty z poprzedniego folderu zostają: dostają pełne ścieżki
+        const pelna = (p) => (/^([a-z]:|[\\/])/i.test(p) ? p : odp.poprzedni.replace(/[\\/]$/, "") + "\\" + p.replace(/\//g, "\\"));
+        K.lista = K.lista.map(pelna);
+        zapiszKarty();
+        rysujKarty();
+        if (S.sciezka) S.sciezka = pelna(S.sciezka);
+      }
+      if (document.body.classList.contains("bez-drzewa")) przelaczPanel("bez-drzewa", "btn-drzewo"); // pokaż listę plików
       await wczytajDrzewo(true);
+      await wczytajUlubione();
+      toast("Otwarto folder „" + odp.vault + "”, plików .md: " + S.pliki.length);
+      if (S.sciezka && odp.poprzedni) { S.przywroc = true; idzDo(S.sciezka); } // ta sama karta pod ścieżką w nowym folderze
     } catch (e) { toast("Nie udało się wybrać folderu: " + e.message, true); }
   }
 
   function odswiezFolder() {
-    $("nazwa-folderu").textContent = S.folder ? S.vault : "nie wybrano";
-    $("nazwa-folderu").title = S.folder ? S.vault : "";
-    $("btn-zmien-folder").textContent = S.folder ? "Zmień" : "Wybierz";
+    const nazwa = S.czeka || (S.folder ? S.vault : "");
+    $("nazwa-folderu").textContent = nazwa || "nie wybrano";
+    $("nazwa-folderu").title = S.czeka ? nazwa + " — chwilowo niedostępny" : nazwa;
+    $("btn-zmien-folder").textContent = nazwa ? "Zmień" : "Wybierz";
     if (S.dane || window.CzytnikTelefon) return; // ekran powitalny tylko, gdy nie ma otwartego pliku
     const tresc = $("tresc");
+    if (S.czeka && !S.folder) { tresc.innerHTML = ""; tresc.appendChild(blokCzekania(true)); return; }
     tresc.innerHTML = S.folder ? '<p class="pusto">Wybierz plik z listy po prawej albo <a href="#" data-akcja="plik">otwórz plik z dysku</a>.</p>' : "";
     if (!S.folder) tresc.appendChild(blokBezFolderu(true));
     const link = tresc.querySelector('a[data-akcja="plik"]');
@@ -711,6 +808,7 @@
     for (const p of pozycje) {
       if (p.sep) { m.appendChild(document.createElement("hr")); continue; }
       if (p.naglowek) { const n = document.createElement("div"); n.className = "menu-naglowek"; n.textContent = p.naglowek; m.appendChild(n); continue; }
+      if (p.podpis) { const n = document.createElement("div"); n.className = "menu-podpis"; n.textContent = p.podpis; m.appendChild(n); continue; }
       const b = document.createElement("button");
       b.setAttribute("role", "menuitem");
       b.textContent = p.tekst;
@@ -878,7 +976,7 @@
     el.innerHTML = IK_PLIK + '<span class="nazwa"></span>';
     el.querySelector(".nazwa").textContent = p.nazwa || nazwaPliku(p.sciezka);
     el.addEventListener("click", (e) => {
-      if (p.istnieje === false) { toast("Nie ma tego pliku: " + p.sciezka, true); return; }
+      if (p.istnieje === false && !S.czeka) { toast("Nie ma tego pliku: " + p.sciezka, true); return; }
       if (e.ctrlKey || e.metaKey) otworzWKarcie(p.sciezka, true); else otworzWKarcie(p.sciezka, false);
       if (TELEFON.matches) wysun(null);
     });
@@ -970,16 +1068,29 @@
 
   async function otworz(sciezka, naglowek) {
     if (S.edytor && !zamknijEdytor(false)) { K.nowa = false; return; }
-    const tenSam = S.dane && sciezka === S.sciezka;
+    const tenSam = S.dane && sciezka === S.sciezka && !S.przywroc;
+    S.przywroc = false;
     if (S.sciezka && !tenSam) { clearTimeout(zapisPozycji); zapiszPozycjeTeraz(); }
     stop();
     let dane;
     try {
       dane = await api("api/plik?sciezka=" + q(sciezka));
     } catch (e) {
+      if (e.dane && e.dane.czeka) { // dysk z plikiem jeszcze się nie podłączył: otworzymy, gdy się pojawi
+        S.oczekiwany = { sciezka, naglowek, nowa: K.nowa };
+        K.nowa = false;
+        if (S.dane) toast("„" + e.dane.czeka + "” jest chwilowo niedostępny. Otworzę plik, gdy tylko się pojawi.");
+        return;
+      }
       K.nowa = false;
       toast(e.status === 404 ? "Nie ma takiego pliku: " + sciezka : "Nie udało się otworzyć: " + e.message, true);
       return;
+    }
+    S.oczekiwany = null;
+    const stara = dane.sciezka === sciezka ? -1 : K.lista.indexOf(sciezka); // ta sama karta pod inną ścieżką
+    if (stara >= 0) {
+      if (K.lista.includes(dane.sciezka)) K.lista.splice(stara, 1); else K.lista[stara] = dane.sciezka;
+      K.nowa = false;
     }
     S.sciezka = dane.sciezka;
     S.dane = dane;
@@ -995,7 +1106,8 @@
     S.bloki = [];
     $("przewijak").scrollTop = 0;
     renderuj();
-    const zapisana = tenSam ? null : LS.get("pozycje", {})[S.sciezka];
+    const pozycje = LS.get("pozycje", {});
+    const zapisana = tenSam ? null : pozycje[S.sciezka] || pozycje[sciezka];
     if (naglowek) {
       const h = znajdzNaglowek(naglowek.replace(/^\^/, ""));
       if (h) przewinDo(h);
@@ -1018,13 +1130,29 @@
   }
 
   // obserwowanie zmian na dysku (np. Claude poprawił scenariusz)
+  let sprawdzanie = false;
   async function sprawdzZmiany() {
-    if (!S.sciezka) { api("api/ping").catch(() => {}); return; }
+    if (sprawdzanie) return; // poprzednie sprawdzenie jeszcze trwa (np. wznawiamy serwer)
+    sprawdzanie = true;
+    try {
+      if (S.czeka || S.oczekiwany) await sprawdzCzekanie();
+      else if (S.bezListy) await wczytajDrzewo(false, true);
+      await sprawdzPlik();
+    }
+    catch (e) { /* spróbujemy za chwilę */ }
+    finally { sprawdzanie = false; }
+  }
+
+  async function sprawdzPlik() {
+    if (!S.sciezka) { await api("api/ping", { wTle: true }); return; }
+    const sciezka = S.sciezka;
     let st;
-    try { st = await api("api/stan?sciezka=" + q(S.sciezka)); } catch (e) { return; }
+    try { st = await api("api/stan?sciezka=" + q(sciezka), { wTle: true }); } catch (e) { return; }
+    if (S.sciezka !== sciezka) return; // w trakcie pytania przełączono kartę: odpowiedź dotyczy innego pliku
     if (st.mtime && st.mtime !== S.mtime) {
       try {
-        const dane = await api("api/plik?sciezka=" + q(S.sciezka));
+        const dane = await api("api/plik?sciezka=" + q(sciezka));
+        if (S.sciezka !== sciezka) return;
         S.dane = dane;
         S.mtime = dane.mtime;
         renderuj();
@@ -1032,7 +1160,10 @@
       } catch (e) { /* spróbujemy za chwilę */ }
     }
     if (st.mtimeDopowiedzen !== S.dop.mtime && !S.edytor) {
-      try { S.dop = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(S.sciezka))); wstawDopowiedzenia(); } catch (e) { /* później */ }
+      try {
+        const dop = normalizujDop(await api("api/dopowiedzenia?sciezka=" + q(sciezka)));
+        if (S.sciezka === sciezka) { S.dop = dop; wstawDopowiedzenia(); }
+      } catch (e) { /* później */ }
     }
   }
 
@@ -1871,7 +2002,8 @@
     $("chk-linia").addEventListener("change", (e) => { LS.set("liniaCzytania", e.target.checked); pokazLinieCzytania(); });
     $("btn-otworz").addEventListener("click", async (e) => {
       if (window.CzytnikTelefon) { e.stopPropagation(); window.CzytnikTelefon.otworz(); return; }
-      otworzPlikZDysku();
+      e.stopPropagation();
+      if ($("menu-pliku").hidden) pokazMenuOtwierania(); else schowajMenuPliku();
     });
     $("btn-zmien-folder").addEventListener("click", (e) => { e.stopPropagation(); $("okno-ustawienia").hidden = true; wybierzFolder(); });
     if (window.CzytnikTelefon) $("wiersz-folder").hidden = true; // telefon: folder w menu „Otwórz”
@@ -1931,7 +2063,7 @@
     });
 
     // menu prawego przycisku: zamyka je kliknięcie obok, przewinięcie, utrata okna
-    document.addEventListener("mousedown", (e) => { if (!e.target.closest("#menu-pliku")) schowajMenuPliku(); });
+    document.addEventListener("mousedown", (e) => { if (!e.target.closest("#menu-pliku, #btn-otworz")) schowajMenuPliku(); });
     $("drzewo-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
     $("ulub-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
     window.addEventListener("blur", schowajMenuPliku);
@@ -2025,6 +2157,9 @@
     else if (K.lista.length) idzDo(K.lista[Math.min(K.akt, K.lista.length - 1)]);
     else if (LS.get("ostatni", null)) idzDo(LS.get("ostatni", null));
     setInterval(sprawdzZmiany, 3000);
+    // powrót do okna (np. po wybudzeniu laptopa): sprawdź od razu, zamiast czekać na zegar
+    window.addEventListener("focus", sprawdzZmiany);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) sprawdzZmiany(); });
   }
 
   init();

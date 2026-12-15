@@ -52,7 +52,7 @@
           Zainstaluj na telefonie
         </button>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.5.3</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.6.0</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
         <span class="chip">plik .md bez zmian</span>
@@ -272,7 +272,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         <p class="lead">Scenariusze, checklisty i notatki, do których wracasz najczęściej, masz na górze kolumny plików, ułożone w Twoje foldery. Otwierasz je jednym kliknięciem, bez szukania.</p>
         <ul>
           <li><b>To tylko odnośniki.</b> Czytnik niczego nie kopiuje ani nie przenosi na dysku. Plik zostaje tam, gdzie był, razem ze swoimi dopowiedzeniami. Usunięcie z Ulubionych nie usuwa pliku.</li>
-          <li><b>Także bez Obsidiana.</b> Dodasz plik z dowolnego miejsca na komputerze, otwarty przyciskiem „Otwórz plik z dysku”, nawet gdy nie masz wybranego folderu z notatkami.</li>
+          <li><b>Także bez Obsidiana.</b> Dodasz plik z dowolnego miejsca na komputerze, otwarty ikoną folderu w pasku („Otwórz plik .md”), nawet gdy nie masz wybranego folderu z notatkami.</li>
           <li><b>Klawisz <kbd>Y</kbd></b> albo ikona serca w pasku pokazuje i chowa Ulubione. <kbd>T</kbd> robi to samo z listą plików pod nimi.</li>
           <li>Gdy plik zniknie z dysku albo zmieni miejsce, jego pozycja robi się szara. Usuniesz ją prawym przyciskiem.</li>
         </ul>
@@ -343,7 +343,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     <ol class="kroki">
       <li><h3>Pobierz i rozpakuj</h3><p>Kliknij „Pobierz na komputer”, zaakceptuj regulamin i politykę prywatności, rozpakuj ZIP np. do <code>C:\Programy\Czytnik MD</code> (nie na Dysk Google). Jeśli rozpakujesz go do <code>Program Files</code>, instalator sam przeniesie czytnik do Twojego folderu programów.</p></li>
       <li><h3>Uruchom Zainstaluj.cmd</h3><p>Dwuklik w pliku. Na pulpicie i w menu Start pojawi się ikona „Czytnik MD”, a pliki .md dostaną „Otwórz za pomocą → Czytnik MD”. Jeśli Windows zapyta, wybierz „Więcej informacji → Uruchom mimo to”.</p></li>
-      <li><h3>Otwórz plik albo folder</h3><p>Uruchom ikonę „Czytnik MD” i otwórz dowolny plik .md z komputera. Jeśli masz folder z notatkami (np. vault Obsidiana), wskaż go, a po prawej pojawi się lista plików z wyszukiwarką. To opcja, nie warunek.</p></li>
+      <li><h3>Otwórz plik albo folder</h3><p>Uruchom ikonę „Czytnik MD” i otwórz dowolny plik .md z komputera. Cały folder z notatkami (np. vault Obsidiana) otworzysz ikoną folderu w pasku → „Otwórz folder”, a po prawej pojawi się lista plików z wyszukiwarką. To opcja, nie warunek. Przy następnym uruchomieniu czytnik sam wróci do tego folderu i do otwartych kart.</p></li>
     </ol>
     <p class="pod-przyciskiem">Chcesz, żeby każdy plik .md otwierał się w czytniku dwuklikiem? Prawy przycisk na pliku → Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze.</p>
     <div class="sec-head sec-head-drugi">
@@ -414,8 +414,10 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
       <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
       <details><summary>Jak dodać plik do ulubionych i ułożyć je w folderach?</summary><p>Otwórz plik i kliknij serce ♡ obok jego nazwy u góry (albo prawy przycisk na pliku w liście → „Dodaj do ulubionych”). Ulubione są na górze kolumny plików; klawisz <kbd>Y</kbd> je pokazuje i chowa. Ikona folderu z plusem tworzy folder, a pliki przeciągasz do niego myszą. Prawy przycisk na folderze zmienia nazwę albo go usuwa (pliki zostają w Ulubionych). Ulubione to tylko odnośniki: plik i jego dopowiedzenia zostają tam, gdzie były.</p></details>
-      <details><summary>Czy muszę mieć Obsidiana?</summary><p>Nie. Czytnik otwiera dowolny plik .md z komputera: przyciskiem „Otwórz plik .md”, z menu „Otwórz za pomocą” albo z prawego przycisku na pliku. Folder z notatkami (np. vault Obsidiana) możesz wskazać później w ustawieniach tekstu (Aa → Folder z notatkami). Daje on listę plików, wyszukiwarkę i działające linki <code>[[...]]</code>.</p></details>
+      <details><summary>Czy muszę mieć Obsidiana?</summary><p>Nie. Czytnik otwiera dowolny plik .md z komputera: przyciskiem „Otwórz plik .md”, z menu „Otwórz za pomocą” albo z prawego przycisku na pliku. Folder z notatkami (np. vault Obsidiana) otworzysz w każdej chwili ikoną folderu w pasku → „Otwórz folder”. Daje on listę plików, wyszukiwarkę i działające linki <code>[[...]]</code>.</p></details>
       <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta (nie musisz), a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
+      <details><summary>Czytnik pisze „Czekam na folder z notatkami”. Co zrobić?</summary><p>Zwykle nic. Po włączeniu komputera Dysk Google potrzebuje chwili, żeby się uruchomić. Gdy folder się pojawi, czytnik sam pokaże listę plików i otworzy Twoje karty. Jeśli folder został przeniesiony albo ma inną nazwę, kliknij „Wybierz inny folder”.</p></details>
+      <details><summary>Jak zaktualizować czytnik i nie stracić ustawień?</summary><p>Zamknij czytnik, pobierz nową wersję z tej strony, rozpakuj ZIP i uruchom <code>Zainstaluj.cmd</code>. Instalator sam znajdzie zainstalowany czytnik i go zaktualizuje. Folder z notatkami, ulubione i otwarte karty zostają.</p></details>
       <details><summary>Jak ukryć czytnik przed nagrywaniem ekranu?</summary><p>Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań (np. w OBS), ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie.</p></details>
       <details><summary>Nie widzę ikony oka.</summary><p>Oko działa tylko we własnym oknie czytnika (wersja 1.1, skrót „Czytnik MD”). Jeśli w systemie brakuje składnika Microsoft Edge WebView2, czytnik otwiera się awaryjnie w oknie Edge lub Chrome i tam ukrywanie nie jest możliwe. Uruchom ponownie <code>Zainstaluj.cmd</code> z nowej paczki.</p></details>
       <details><summary>Czy jest wersja na telefon?</summary><p>Tak, na Androida. Otwórz tę stronę w Chrome na telefonie, stuknij „Zainstaluj na telefonie”, a potem „Zainstaluj”. iPhone'a i Maca na razie nie obsługujemy.</p></details>
@@ -444,7 +446,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         Zainstaluj na telefonie
       </button>
     </div>
-    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.5.3</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.6.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">

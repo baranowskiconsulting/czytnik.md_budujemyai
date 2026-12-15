@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.parse
 import urllib.request
 from http import HTTPStatus
@@ -42,10 +43,26 @@ PORT_DOMYSLNY = 8797
 # i wymienia go, gdy się różni — inaczej nowe okno rozmawiałoby ze starym serwerem bez nowych funkcji.
 KOD = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
 WYGASANIE_S = 300  # serwer kończy pracę, gdy przez tyle sekund żadne okno nie dało znaku życia
+KROK_WYGASANIA_S = 10
+PRZERWA_SNU_S = 60  # dłuższa przerwa między krokami = komputer spał, a nie okno zniknęło
+DZIENNIK: Path | None = None  # serwer.log obok czytnika (ustawia main przy --serwer); powody startu, końca i błędy
 MAKS_DOPOWIEDZENIA = 60 * 1024 * 1024  # 60 MB (obrazki są w środku pliku)
 ROZSZERZENIA_OBRAZOW = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif"}
 POMIJANE_FOLDERY = {"node_modules", "__pycache__"}
 SUFIKS_DOPOWIEDZEN = ".dopowiedzenia.json"
+
+
+def dziennik(tekst: str) -> None:
+    """Krótki dziennik serwera w tle (bez treści notatek), żeby dało się ustalić, dlaczego przestał działać."""
+    if DZIENNIK is None:
+        return
+    try:
+        if DZIENNIK.is_file() and DZIENNIK.stat().st_size > 200_000:
+            DZIENNIK.write_text("", encoding="utf-8")
+        with DZIENNIK.open("a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} [{os.getpid()}] {tekst}\n")
+    except OSError:
+        pass
 
 
 # --------------------------------------------------------------------------- ustawienia
@@ -80,10 +97,35 @@ def wybierz_folder_okienkiem(start: Path | None = None) -> str | None:
     return folder or None
 
 
-def folder_z_ustawien(ustawienia: dict) -> Path | None:
-    """Zapisany folder z notatkami, jeśli nadal istnieje (inaczej czytnik działa bez folderu)."""
+def jest_folderem(p: Path) -> bool:
+    try:
+        return p.is_dir()
+    except OSError:  # np. dysk sieciowy albo Dysk Google, który dopiero się uruchamia
+        return False
+
+
+def jest_plikiem(p: Path) -> bool:
+    try:
+        return p.is_file()
+    except OSError:
+        return False
+
+
+def zapisany_folder(ustawienia: dict) -> Path | None:
+    """Folder z notatkami wybrany wcześniej — także wtedy, gdy jego dysk jeszcze się nie podłączył."""
     v = ustawienia.get("vault")
-    return Path(v).resolve() if v and Path(v).is_dir() else None
+    return Path(v) if isinstance(v, str) and v else None
+
+
+def folder_z_ustawien(ustawienia: dict) -> Path | None:
+    """Zapisany folder z notatkami, jeśli jest w tej chwili dostępny (inaczej None)."""
+    v = zapisany_folder(ustawienia)
+    if v is None or not jest_folderem(v):
+        return None
+    try:
+        return v.resolve()
+    except OSError:
+        return None
 
 
 def wybierz_cel_zapisu(start: Path, nazwa: str) -> str | None:
@@ -144,6 +186,10 @@ class BladSciezki(Exception):
     pass
 
 
+class FolderNiedostepny(Exception):
+    """Zapisany folder (albo dysk pliku) istnieje w ustawieniach, ale w tej chwili go nie widać."""
+
+
 def wewnatrz(sciezka: Path, folder: Path) -> bool:
     try:
         sciezka.relative_to(folder)
@@ -196,7 +242,9 @@ class Indeks:
 
     def pliki(self) -> list[str]:
         with self._blokada:
-            if time.time() - self._czas > 30:
+            if abs(time.time() - self._czas) > 30:
+                if self.vault is not None and not jest_folderem(self.vault):
+                    return self._pliki  # dysk chwilowo zniknął: zostaje ostatnia znana lista
                 self._pliki = self._skanuj()
                 self._czas = time.time()
             return self._pliki
@@ -304,21 +352,67 @@ def sprawdz_dopowiedzenia(dane: object) -> dict:
 
 class Serwer(ThreadingHTTPServer):
     daemon_threads = True
+    # Windows z SO_REUSEADDR pozwala dwóm procesom słuchać na tym samym porcie (dwa serwery naraz)
+    allow_reuse_address = os.name != "nt"
 
-    def __init__(self, adres, vault: Path | None, wygasanie: bool):
+    def __init__(self, adres, vault: Path | None, wygasanie: bool, zapisany: Path | None = None):
         super().__init__(adres, Obsluga)
+        self.zapisany = zapisany  # folder z ustawień, którego jeszcze nie widać (dołączy się, gdy dysk wstanie)
+        self._proba = 0.0
+        self._blokada_folderu = threading.Lock()
         self.ustaw_folder(vault)
-        self.ostatni_znak = time.time()
+        self.ostatni_znak = self._ostatni_krok = time.time()
         self.wygasanie = wygasanie
         self.dozwolone_hosty = {f"127.0.0.1:{adres[1]}", f"localhost:{adres[1]}"}
 
     def ustaw_folder(self, vault: Path | None) -> None:
-        self.vault = vault
-        self.indeks = Indeks(vault)
+        self._indeks = Indeks(vault)
+        self._vault = vault
+
+    @property
+    def indeks(self) -> Indeks:
+        _ = self.vault  # najpierw ewentualne dołączenie folderu, żeby lista nie pochodziła sprzed niego
+        return self._indeks
+
+    @property
+    def vault(self) -> Path | None:
+        """Folder z notatkami. Gdy przy starcie nie było jego dysku (np. Dysk Google uruchamia się po
+        zalogowaniu), próbujemy ponownie przy kolejnych zapytaniach, najwyżej raz na sekundę."""
+        if self._vault is None and self.zapisany is not None:
+            with self._blokada_folderu:
+                if self._vault is None and abs(time.time() - self._proba) >= 1:
+                    self._proba = time.time()
+                    folder = folder_z_ustawien({"vault": str(self.zapisany)})
+                    if folder is not None:
+                        self.ustaw_folder(folder)
+                        dziennik("folder z notatkami jest już dostępny")
+        return self._vault
 
     @property
     def nazwa_folderu(self) -> str:
-        return self.vault.name if self.vault is not None else ""
+        v = self.vault
+        return (v.name or str(v)) if v is not None else ""
+
+    @property
+    def czeka_na(self) -> str:
+        """Nazwa folderu z notatkami, którego w tej chwili nie widać; pusty tekst = wszystko w porządku."""
+        v = self.vault
+        if v is None:
+            return (self.zapisany.name or str(self.zapisany)) if self.zapisany is not None else ""
+        return "" if jest_folderem(v) else (v.name or str(v))
+
+    def wygasl(self, teraz: float) -> bool:
+        """Krok pilnowania: czy od dawna nie ma żadnego okna. Uśpiony laptop to nie brak okna: po obudzeniu
+        zegar pokazuje godziny ciszy, a okno nie miało kiedy się odezwać — wtedy liczymy czas od nowa."""
+        if not 0 <= teraz - self._ostatni_krok <= PRZERWA_SNU_S:
+            self.ostatni_znak = teraz
+            dziennik("wybudzenie komputera (albo zmiana zegara): czekam na okno od nowa")
+        self._ostatni_krok = teraz
+        return self.wygasanie and teraz - self.ostatni_znak > WYGASANIE_S
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # okno zamknięte w trakcie odpowiedzi to nie błąd
+            dziennik("błąd połączenia:\n" + traceback.format_exc())
 
 
 class Obsluga(BaseHTTPRequestHandler):
@@ -347,6 +441,25 @@ class Obsluga(BaseHTTPRequestHandler):
     def _blad(self, kod: int, komunikat: str):
         self._json({"blad": komunikat}, kod)
 
+    def _czekamy(self, e: FolderNiedostepny):
+        self._json({"blad": f"„{e}” jest chwilowo niedostępny", "czeka": str(e)}, 503)
+
+    def _niespodzianka(self):
+        """Nieprzewidziany błąd: okno dostaje zrozumiałą odpowiedź zamiast zerwanego połączenia."""
+        dziennik(f"błąd przy {self.command} {urllib.parse.urlsplit(self.path).path}:\n" + traceback.format_exc())
+        self._blad(500, "nieoczekiwany błąd czytnika (szczegóły w pliku serwer.log)")
+
+    def _md(self, sciezka: str) -> Path:
+        """rozwiaz_md + rozróżnienie „nie ma pliku” od „nie ma jeszcze dysku, na którym leży”."""
+        if sciezka and not czy_bezwzgledna(sciezka):
+            czeka = self.server.czeka_na
+            if czeka:
+                raise FolderNiedostepny(czeka)
+        md = rozwiaz_md(self.server.vault, sciezka)
+        if md.anchor and not jest_folderem(Path(md.anchor)):
+            raise FolderNiedostepny("dysk " + md.anchor.rstrip("\\"))
+        return md
+
     # --- zabezpieczenia
     def _host_ok(self) -> bool:
         # chroni przed „DNS rebinding”: obca strona nie podszyje się pod 127.0.0.1
@@ -374,14 +487,15 @@ class Obsluga(BaseHTTPRequestHandler):
         try:
             if sciezka == "/api/ping":
                 return self._json({"app": NAZWA_APLIKACJI, "vault": self.server.nazwa_folderu,
-                                   "folder": self.server.vault is not None, "kod": KOD})
+                                   "folder": self.server.vault is not None, "czeka": self.server.czeka_na, "kod": KOD})
             if sciezka == "/api/drzewo":
                 if p.get("odswiez"):
                     self.server.indeks.odswiez()
                 pliki = [f for f in self.server.indeks.pliki() if f.lower().endswith(".md")]
-                return self._json({"vault": self.server.nazwa_folderu, "folder": self.server.vault is not None, "pliki": pliki})
+                return self._json({"vault": self.server.nazwa_folderu, "folder": self.server.vault is not None,
+                                   "czeka": self.server.czeka_na, "pliki": pliki})
             if sciezka == "/api/plik":
-                md = rozwiaz_md(self.server.vault, p.get("sciezka", ""))
+                md = self._md(p.get("sciezka", ""))
                 if not md.is_file():
                     return self._blad(404, "nie ma takiego pliku")
                 surowe = md.read_bytes()
@@ -390,14 +504,14 @@ class Obsluga(BaseHTTPRequestHandler):
                 dane.update(opis_sciezki(self.server.vault, md))
                 return self._json(dane)
             if sciezka == "/api/stan":
-                md = rozwiaz_md(self.server.vault, p.get("sciezka", ""))
+                md = self._md(p.get("sciezka", ""))
                 dp = plik_dopowiedzen(md)
                 return self._json({
                     "mtime": md.stat().st_mtime if md.is_file() else None,
                     "mtimeDopowiedzen": dp.stat().st_mtime if dp.is_file() else None,
                 })
             if sciezka == "/api/dopowiedzenia":
-                md = rozwiaz_md(self.server.vault, p.get("sciezka", ""))
+                md = self._md(p.get("sciezka", ""))
                 dp = plik_dopowiedzen(md)
                 if not dp.is_file():
                     return self._json({"wersja": 1, "dopowiedzenia": [], "mtime": None})
@@ -409,7 +523,7 @@ class Obsluga(BaseHTTPRequestHandler):
 
                 def widok(e: dict) -> dict:
                     p = Path(e["sciezka"])
-                    return {"typ": "plik", "sciezka": opis_sciezki(vault, p)["sciezka"], "nazwa": p.stem, "istnieje": p.is_file()}
+                    return {"typ": "plik", "sciezka": opis_sciezki(vault, p)["sciezka"], "nazwa": p.stem, "istnieje": jest_plikiem(p)}
 
                 elementy = [dict(e, elementy=[widok(x) for x in e["elementy"]]) if e["typ"] == "folder" else widok(e)
                             for e in wczytaj_ulubione()]
@@ -417,18 +531,24 @@ class Obsluga(BaseHTTPRequestHandler):
             if sciezka == "/api/zasob":
                 obok = None
                 if p.get("obok"):
-                    obok = rozwiaz_md(self.server.vault, p["obok"])
+                    obok = self._md(p["obok"])
                 plik = znajdz_zasob(self.server.vault, self.server.indeks, p.get("nazwa", ""), obok)
                 typ = mimetypes.guess_type(plik.name)[0] or "application/octet-stream"
                 naglowki = {"Content-Security-Policy": "script-src 'none'"} if plik.suffix.lower() == ".svg" else None
                 return self._wyslij(200, plik.read_bytes(), typ, naglowki)
             return self._plik_statyczny(sciezka)
+        except FolderNiedostepny as e:
+            return self._czekamy(e)
         except BladSciezki as e:
             return self._blad(400, str(e))
+        except ConnectionError:
+            raise  # okno zamknięte w trakcie odpowiedzi
         except FileNotFoundError:
             return self._blad(404, "nie znaleziono")
         except (OSError, ValueError) as e:
             return self._blad(500, f"błąd: {e}")
+        except Exception:
+            return self._niespodzianka()
 
     def _plik_statyczny(self, sciezka: str):
         if sciezka in ("", "/"):
@@ -459,7 +579,7 @@ class Obsluga(BaseHTTPRequestHandler):
         cialo = self.rfile.read(dlugosc) if dlugosc else b""
         try:
             if sciezka == "/api/dopowiedzenia":
-                md = rozwiaz_md(self.server.vault, p.get("sciezka", ""))
+                md = self._md(p.get("sciezka", ""))
                 if not md.is_file():
                     return self._blad(404, "nie ma takiego pliku .md")
                 dane = sprawdz_dopowiedzenia(json.loads(cialo.decode("utf-8")))
@@ -480,7 +600,7 @@ class Obsluga(BaseHTTPRequestHandler):
                 dane = json.loads(cialo.decode("utf-8"))
                 if not isinstance(dane, dict) or not isinstance(dane.get("tresc"), str):
                     raise ValueError("brak treści")
-                md = rozwiaz_md(self.server.vault, str(dane.get("obok", "")))
+                md = self._md(str(dane.get("obok", "")))
                 nazwa = Path(str(dane.get("nazwa") or md.stem + " (z dopowiedzeniami).md")).name
                 wynik: dict = {}
 
@@ -500,10 +620,13 @@ class Obsluga(BaseHTTPRequestHandler):
                 elementy = sprawdz_ulubione(json.loads(cialo.decode("utf-8")))
                 for e in elementy:  # ścieżki zawsze pełne: działają po zmianie folderu z notatkami
                     for x in (e["elementy"] if e["typ"] == "folder" else [e]):
+                        if not czy_bezwzgledna(x["sciezka"]) and self.server.vault is None and self.server.czeka_na:
+                            raise FolderNiedostepny(self.server.czeka_na)
                         x["sciezka"] = str(rozwiaz_md(self.server.vault, x["sciezka"]))
                 zapisz_atomowo(PLIK_ULUBIONYCH, json.dumps({"wersja": 1, "elementy": elementy}, ensure_ascii=False, indent=1).encode("utf-8"))
                 return self._json({"ok": True})
             if sciezka == "/api/zakoncz":  # uruchamiacz wymienia serwer po aktualizacji czytnika
+                dziennik("koniec: uruchamiacz wymienia serwer na nowszy")
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return self._json({"ok": True})
             if sciezka == "/api/wybierz-folder":
@@ -518,11 +641,15 @@ class Obsluga(BaseHTTPRequestHandler):
                 if not wynik_f.get("folder") or not Path(wynik_f["folder"]).is_dir():
                     return self._json({"anulowano": True})
                 nowy = Path(wynik_f["folder"]).resolve()
+                poprzedni = self.server.vault or self.server.zapisany
                 ustawienia = wczytaj_ustawienia()
                 ustawienia["vault"] = str(nowy)
                 zapisz_ustawienia(ustawienia)
+                self.server.zapisany = nowy
                 self.server.ustaw_folder(nowy)
-                return self._json({"ok": True, "vault": nowy.name})
+                # poprzedni folder: okno przelicza na pełne ścieżki karty otwarte z niego
+                return self._json({"ok": True, "vault": nowy.name or str(nowy),
+                                   "poprzedni": str(poprzedni) if poprzedni is not None and poprzedni != nowy else None})
             if sciezka == "/api/wybierz-plik":
                 wynik: dict = {}
 
@@ -538,24 +665,32 @@ class Obsluga(BaseHTTPRequestHandler):
                 md = Path(plik).resolve()
                 return self._json({"plik": opis_sciezki(self.server.vault, md)["sciezka"]})
             return self._blad(404, "nie znaleziono")
+        except FolderNiedostepny as e:
+            return self._czekamy(e)
         except BladSciezki as e:
             return self._blad(400, str(e))
+        except ConnectionError:
+            raise
         except (ValueError, UnicodeDecodeError) as e:
             return self._blad(400, f"zły format: {e}")
         except OSError as e:
             return self._blad(500, f"błąd zapisu: {e}")
+        except Exception:
+            return self._niespodzianka()
 
 
 def pilnuj_wygasania(serwer: Serwer) -> None:
     while True:
-        time.sleep(10)
-        if serwer.wygasanie and time.time() - serwer.ostatni_znak > WYGASANIE_S:
+        time.sleep(KROK_WYGASANIA_S)
+        if serwer.wygasl(time.time()):
+            dziennik(f"koniec: od {WYGASANIE_S} s nie ma żadnego okna")
             serwer.shutdown()
             return
 
 
-def uruchom_serwer(vault: Path | None, port: int, wygasanie: bool) -> None:
-    serwer = Serwer(("127.0.0.1", port), vault, wygasanie)
+def uruchom_serwer(vault: Path | None, port: int, wygasanie: bool, zapisany: Path | None = None) -> None:
+    serwer = Serwer(("127.0.0.1", port), vault, wygasanie, zapisany)
+    dziennik(f"start na porcie {port}" + (", czekam na folder z notatkami" if vault is None and zapisany is not None else ""))
     threading.Thread(target=pilnuj_wygasania, args=(serwer,), daemon=True).start()
     serwer.serve_forever()
 
@@ -595,8 +730,11 @@ def zatrzymaj_serwer(port: int) -> None:
             "$_.CommandLine -like '*czytnik.py*' -and $_.CommandLine -like '*--serwer*' -and "
             f"$_.CommandLine -like '*--port {port}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"
         )
-        subprocess.run(["powershell", "-NoProfile", "-Command", polecenie], capture_output=True, timeout=20,
-                       creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-Command", polecenie], capture_output=True, timeout=20,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):  # zacięty PowerShell nie może zablokować startu czytnika
+            pass
     for _ in range(30):
         if not serwer_dziala(port):
             return
@@ -704,8 +842,16 @@ def main(argv: list[str] | None = None) -> int:
         if a.vault and not Path(a.vault).is_dir():
             print("Nie ma takiego folderu: " + a.vault, file=sys.stderr)
             return 1
-        vault = None if a.bez_folderu else Path(a.vault).resolve() if a.vault else folder_z_ustawien(wczytaj_ustawienia())
-        uruchom_serwer(vault, a.port, wygasanie=not a.bez_wygasania)
+        zapisany = None if a.bez_folderu or a.vault else zapisany_folder(wczytaj_ustawienia())
+        vault = Path(a.vault).resolve() if a.vault else folder_z_ustawien({"vault": str(zapisany)}) if zapisany else None
+        if not a.bez_wygasania:  # zwykły serwer w tle (nie testowy)
+            global DZIENNIK
+            DZIENNIK = FOLDER / "serwer.log"
+        try:
+            uruchom_serwer(vault, a.port, wygasanie=not a.bez_wygasania, zapisany=zapisany)
+        except OSError as e:  # port zajęty: działa już inny serwer czytnika (dwa szybkie uruchomienia)
+            dziennik(f"serwer nie wystartował: {e}")
+            return 1
         return 0
     if a.adres:
         adres = przygotuj_adres(a.plik, a.port)
