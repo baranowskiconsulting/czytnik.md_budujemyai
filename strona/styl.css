@@ -80,6 +80,16 @@ section { display: grid; gap: 28px; scroll-margin-top: 80px; }
 .menu { display: flex; gap: 18px; margin-left: auto; font-size: .93rem; }
 .menu a { color: var(--muted); text-decoration: none; }
 .menu a:hover { color: var(--fg); }
+/* guzik autora obok logo: mały napis „Autor:” nad nazwiskiem, link do danielbaranowski.pl */
+.autor { display: grid; flex-shrink: 0; padding: 3px 12px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--fg); text-decoration: none; white-space: nowrap; line-height: 1.2; }
+.autor small { font-size: .7rem; color: var(--muted); }
+.autor span { font-size: .86rem; font-weight: 650; }
+.autor:hover { border-color: var(--accent); }
+/* telefon: w pasku brak miejsca, więc guzik autora stoi na górze treści, nad hasłem */
+.hero .autor { display: none; justify-self: start; width: fit-content; }
+@media (max-width: 560px) { .pasek-gora .autor { display: none; } .hero .autor { display: grid; } }
+.logo, .menu a { white-space: nowrap; }
+@media (max-width: 1000px) { .logo small { display: none; } } /* miejsce na guzik autora */
 .pasek-gora .repo { color: var(--muted); text-decoration: none; font-size: .93rem; white-space: nowrap; }
 .pasek-gora .repo:hover { color: var(--fg); }
 .pasek-gora .repo svg { display: none; width: 18px; height: 18px; fill: currentColor; }
@@ -235,11 +245,6 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
   .req div:nth-child(odd) { border-right: 0; }
   .req div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .logo small { display: none; }
-  .logo { white-space: nowrap; }
-  /* telefon: zamiast napisu mała ikona GitHuba, jak przycisk motywu obok */
-  .pasek-gora .repo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
-  .pasek-gora .repo svg { display: block; }
-  .pasek-gora .repo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pasek-gora .btn-maly { padding: 8px 10px; }
   .klawisz { grid-template-columns: 96px 1fr; }
 }
@@ -253,6 +258,12 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
 .cta { border: 1px solid #34332f; }
 @media (max-width: 860px) { .pasek-gora .repo { margin-left: auto; } } /* menu schowane: link do repo i Pobierz po prawej */
 .pasek-gora .repo, .pasek-gora .btn-maly, .pasek-gora .ikona-btn { flex-shrink: 0; } /* przyciski nie ściskają się na wąskim ekranie */
+/* węższy ekran: zamiast napisu „RepoGithub” mała ikona GitHuba, jak przycisk motywu obok */
+@media (max-width: 920px) {
+  .pasek-gora .repo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+  .pasek-gora .repo svg { display: block; }
+  .pasek-gora .repo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (max-width: 370px) { .pasek-gora .w { gap: 10px; } }
 @media (max-width: 340px) { .logo { font-size: 0; gap: 0; } } /* najwęższe telefony: samo logo bez napisu */
 
