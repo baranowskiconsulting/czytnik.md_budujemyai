@@ -3,14 +3,278 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Czytnik MD — pliki Markdown czytelnie, z prompterem</title>
-<meta name="description" content="Bezpłatna aplikacja na Windows i Androida: pliki .md i notatki z Obsidiana czytelnie, na ciemnym albo jasnym tle, z autoprzewijaniem jak w prompterze i dopowiedzeniami między akapitami. Open source, Apache 2.0.">
-<meta property="og:title" content="Czytnik MD — pliki Markdown czytelnie, z prompterem">
+<title>Czytnik MD — darmowy czytnik plików .md z prompterem</title>
+<meta name="description" content="Darmowy czytnik plików Markdown (.md) na Windows i Androida. Notatki z Obsidiana czytelnie, autoprzewijanie jak w prompterze i dopowiedzenia. Pobierz.">
+<meta property="og:title" content="Czytnik MD — darmowy czytnik plików .md z prompterem">
 <meta property="og:description" content="Pliki .md czytelnie, autoprzewijanie jak w prompterze i własne dopowiedzenia z obrazkami. Bezpłatnie, na komputerze i telefonie z Androidem.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://czytnikmd.budujemyai.pl/">
-<meta property="og:image" content="https://czytnikmd.budujemyai.pl/img/czytnik-ciemny.png">
+<meta property="og:site_name" content="Czytnik MD">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:image" content="https://czytnikmd.budujemyai.pl/img/og-czytnik.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Czytnik MD: hasło „Pliki .md czytelnie. Z prompterem i notatkami.” i okno czytnika ze scenariuszem w ciemnym motywie">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://czytnikmd.budujemyai.pl/">
+<!-- seo:jsonld — blok generuje narzedzia/seo.py (FAQ z sekcji „Pytania”, wersja z WERSJA); nie edytuj ręcznie -->
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://czytnikmd.budujemyai.pl/#aplikacja",
+   "name": "Czytnik MD",
+   "alternateName": "Czytnik MD BudujemyAI",
+   "url": "https://czytnikmd.budujemyai.pl/",
+   "description": "Darmowy czytnik plików Markdown (.md) na Windows i Androida. Notatki z Obsidiana czytelnie, autoprzewijanie jak w prompterze i dopowiedzenia. Pobierz.",
+   "applicationCategory": "UtilitiesApplication",
+   "applicationSubCategory": "Czytnik plików Markdown i prompter",
+   "operatingSystem": "Windows 10, Windows 11, Android",
+   "softwareRequirements": "Windows: Python 3.10+ i Microsoft Edge WebView2; Android: Google Chrome",
+   "softwareVersion": "1.6.1",
+   "inLanguage": "pl",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "PLN"
+   },
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "screenshot": "https://czytnikmd.budujemyai.pl/img/czytnik-ciemny.png",
+   "image": "https://czytnikmd.budujemyai.pl/img/og-czytnik.png",
+   "featureList": [
+    "Czytelne pliki .md i notatki z Obsidiana: ramki, tabele, listy zadań, linki [[...]] i obrazki",
+    "Autoprzewijanie jak w prompterze: Spacja, 20 poziomów tempa, zmiana tempa bez zatrzymywania",
+    "Dopowiedzenia między akapitami, także z obrazkami, zapisywane obok pliku bez zmiany pliku .md",
+    "Okno niewidoczne w nagraniu ekranu (Windows)",
+    "Karty, ulubione z folderami i wyszukiwarka plików",
+    "Zapis jako nowy plik .md z dopowiedzeniami albo PDF",
+    "Działa bez internetu, na komputerze i na telefonie z Androidem"
+   ],
+   "sameAs": [
+    "https://github.com/baranowskiconsulting/czytnik.md_budujemyai"
+   ],
+   "author": {
+    "@id": "https://danielbaranowski.pl/#daniel"
+   },
+   "publisher": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://czytnikmd.budujemyai.pl/#strona",
+   "url": "https://czytnikmd.budujemyai.pl/",
+   "name": "Czytnik MD",
+   "inLanguage": "pl-PL",
+   "about": {
+    "@id": "https://czytnikmd.budujemyai.pl/#aplikacja"
+   },
+   "publisher": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://czytnikmd.budujemyai.pl/#pytania",
+   "url": "https://czytnikmd.budujemyai.pl/",
+   "inLanguage": "pl-PL",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Co to jest plik .md (Markdown)?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "To zwykły plik tekstowy z prostymi znakami formatowania: # to nagłówek, **tekst** to pogrubienie, a - na początku linii to punkt listy. W plikach .md zapisują notatki Obsidian i GitHub, a narzędzia AI, np. Claude i ChatGPT, często tak oddają dokumenty. W Notatniku widać same znaczki, a w Czytniku MD gotowy, sformatowany tekst."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak otworzyć plik .md w Windows?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Zainstaluj Czytnik MD, kliknij plik .md prawym przyciskiem i wybierz „Otwórz za pomocą → Czytnik MD”. Żeby pliki .md otwierały się zawsze dwuklikiem: „Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze”. Plik otworzy się z nagłówkami, tabelami i obrazkami, a sam plik .md się nie zmieni."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy to naprawdę bezpłatne?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy Czytnik MD działa jak darmowy prompter?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak. Spacja uruchamia autoprzewijanie, a strzałki zmieniają tempo bez zatrzymywania tekstu. Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu, więc czytasz scenariusz, a w nagraniu go nie widać."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy czytnik może zepsuć mój plik?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami nazwa.dopowiedzenia.json obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak dodać plik do ulubionych i ułożyć je w folderach?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Otwórz plik i kliknij serce ♡ obok jego nazwy u góry (albo prawy przycisk na pliku w liście → „Dodaj do ulubionych”). Ulubione są na górze kolumny plików; klawisz Y je pokazuje i chowa. Ikona folderu z plusem tworzy folder, a pliki przeciągasz do niego myszą. Prawy przycisk na folderze zmienia nazwę albo go usuwa (pliki zostają w Ulubionych). Ulubione to tylko odnośniki: plik i jego dopowiedzenia zostają tam, gdzie były."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy muszę mieć Obsidiana?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nie. Czytnik otwiera dowolny plik .md z komputera: przyciskiem „Otwórz plik .md”, z menu „Otwórz za pomocą” albo z prawego przycisku na pliku. Folder z notatkami (np. vault Obsidiana) otworzysz w każdej chwili ikoną folderu w pasku → „Otwórz folder”. Daje on listę plików, wyszukiwarkę i działające linki [[...]]."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy działa z Obsidianem i Dyskiem Google?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak. Wskazujesz folder vaulta (nie musisz), a czytnik rozumie ramki, linki [[...]], obrazki ![[...]], tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czytnik pisze „Czekam na folder z notatkami”. Co zrobić?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Zwykle nic. Po włączeniu komputera Dysk Google potrzebuje chwili, żeby się uruchomić. Gdy folder się pojawi, czytnik sam pokaże listę plików i otworzy Twoje karty. Jeśli folder został przeniesiony albo ma inną nazwę, kliknij „Wybierz inny folder”."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak zaktualizować czytnik i nie stracić ustawień?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Zamknij czytnik, pobierz nową wersję z tej strony, rozpakuj ZIP i uruchom Zainstaluj.cmd. Instalator sam znajdzie zainstalowany czytnik i go zaktualizuje. Folder z notatkami, ulubione i otwarte karty zostają."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak ukryć czytnik przed nagrywaniem ekranu?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Kliknij ikonę oka w pasku czytnika (między księżycem a znakiem zapytania). Pojawi się znacznik „niewidoczne w nagraniu”, a okno zniknie z nagrań (np. w OBS), ze zrzutów ekranu i z udostępniania ekranu na spotkaniach. Ty dalej widzisz je normalnie. Ponowne kliknięcie przywraca okno w nagraniu. Przed ważnym nagraniem zrób kilkusekundową próbę w swoim programie."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Nie widzę ikony oka.",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Oko działa tylko we własnym oknie czytnika (wersja 1.1, skrót „Czytnik MD”). Jeśli w systemie brakuje składnika Microsoft Edge WebView2, czytnik otwiera się awaryjnie w oknie Edge lub Chrome i tam ukrywanie nie jest możliwe. Uruchom ponownie Zainstaluj.cmd z nowej paczki."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy jest wersja na telefon?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak, na Androida. Otwórz tę stronę w Chrome na telefonie, stuknij „Zainstaluj na telefonie”, a potem „Zainstaluj”. iPhone'a i Maca na razie nie obsługujemy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak zapisać plik z dopowiedzeniami jako PDF albo .md?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Kliknij przycisk ze strzałką w dół w pasku czytnika (na komputerze także Ctrl+S), wpisz nazwę i wybierz format. .md tworzy nowy plik z dopowiedzeniami w ramkach i obrazkami w środku. PDF zapisuje tekst z dopowiedzeniami w motywie czytnika. Na komputerze PDF zapisuje się od razu, a na telefonie otwiera się Drukuj, gdzie wybierasz „Zapisz jako PDF”. Plik źródłowy się nie zmienia."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Gdzie na telefonie zapisują się dopowiedzenia?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Jeśli otworzysz folder, dopowiedzenia trafiają do pliku nazwa.dopowiedzenia.json obok pliku .md w tym folderze, tak jak na komputerze. Pliki otwierane pojedynczo (np. z Dysku Google albo przez Udostępnij) czytnik kopiuje do „Na telefonie” i tam zapisuje dopowiedzenia. Zabierzesz je przyciskiem „Zapisz do pliku” w ustawieniach tekstu (Aa)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy ikona oka działa na telefonie?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nie. Chrome na Androidzie nie pozwala aplikacji ukryć się przed nagrywaniem ekranu. Oko jest tylko w oknie czytnika na komputerze z Windows."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Windows pokazuje „System Windows ochronił ten komputer”.",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak bywa przy plikach pobranych z internetu, które nie mają płatnego podpisu. Kliknij „Więcej informacji → Uruchom mimo to”. Zanim to zrobisz, możesz porównać sumę SHA-256 paczki z sumą w oknie pobierania."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Przy instalacji pojawia się „Odmowa dostępu” albo „Kompilacja CzytnikMD.exe nie powiodła się”.",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak było w wersjach do 1.3.1, gdy ZIP został rozpakowany do folderu tylko do odczytu, np. C:\\Program Files. Czytnik zapisuje obok siebie swój program i ustawienia, więc potrzebuje folderu z prawem zapisu. Od wersji 1.3.2 instalator sam kopiuje czytnik do %LOCALAPPDATA%\\Programs\\Czytnik MD i instaluje go stamtąd. Pobierz nową paczkę i uruchom Zainstaluj.cmd jeszcze raz, albo rozpakuj ZIP np. do C:\\Programy\\Czytnik MD."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Nie widzę czytnika w menu prawego przycisku.",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Jest w „Otwórz za pomocą → Czytnik MD”. Osobna pozycja „Otwórz w Czytniku MD” w Windows 11 jest schowana pod „Pokaż więcej opcji” (albo Shift + prawy przycisk)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak odinstalować?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Na komputerze uruchom Usun z menu.cmd z folderu czytnika, usuń skrót z pulpitu i folder programu. Na telefonie przytrzymaj ikonę Czytnika MD i wybierz „Odinstaluj”. Twoje pliki .md zostają nietknięte."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "Person",
+   "@id": "https://danielbaranowski.pl/#daniel",
+   "name": "Daniel Baranowski",
+   "url": "https://danielbaranowski.pl/",
+   "jobTitle": "Twórca projektu BudujemyAI, konsultant wdrożeń AI",
+   "worksFor": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   },
+   "sameAs": [
+    "https://www.youtube.com/@budujemyai",
+    "https://www.instagram.com/budujemyai",
+    "https://www.linkedin.com/in/budujemyai/",
+    "https://www.facebook.com/budujemyai",
+    "https://www.tiktok.com/@budujemyai",
+    "https://x.com/budujemyai"
+   ]
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://budujemyai.pl/#organizacja",
+   "name": "BudujemyAI",
+   "url": "https://budujemyai.pl",
+   "founder": {
+    "@id": "https://danielbaranowski.pl/#daniel"
+   }
+  }
+ ]
+}
+</script>
+<!-- /seo:jsonld -->
 <link rel="icon" href="img/ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styl.css">
 <script src="motyw.js"></script>
@@ -412,7 +676,10 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <h2>Najczęstsze pytania</h2>
     </div>
     <div class="faq">
+      <details><summary>Co to jest plik .md (Markdown)?</summary><p>To zwykły plik tekstowy z prostymi znakami formatowania: <code>#</code> to nagłówek, <code>**tekst**</code> to pogrubienie, a <code>-</code> na początku linii to punkt listy. W plikach .md zapisują notatki Obsidian i GitHub, a narzędzia AI, np. Claude i ChatGPT, często tak oddają dokumenty. W Notatniku widać same znaczki, a w Czytniku MD gotowy, sformatowany tekst.</p></details>
+      <details><summary>Jak otworzyć plik .md w Windows?</summary><p>Zainstaluj Czytnik MD, kliknij plik .md prawym przyciskiem i wybierz „Otwórz za pomocą → Czytnik MD”. Żeby pliki .md otwierały się zawsze dwuklikiem: „Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze”. Plik otworzy się z nagłówkami, tabelami i obrazkami, a sam plik .md się nie zmieni.</p></details>
       <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
+      <details><summary>Czy Czytnik MD działa jak darmowy prompter?</summary><p>Tak. Spacja uruchamia autoprzewijanie, a strzałki zmieniają tempo bez zatrzymywania tekstu. Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu, więc czytasz scenariusz, a w nagraniu go nie widać.</p></details>
       <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
       <details><summary>Jak dodać plik do ulubionych i ułożyć je w folderach?</summary><p>Otwórz plik i kliknij serce ♡ obok jego nazwy u góry (albo prawy przycisk na pliku w liście → „Dodaj do ulubionych”). Ulubione są na górze kolumny plików; klawisz <kbd>Y</kbd> je pokazuje i chowa. Ikona folderu z plusem tworzy folder, a pliki przeciągasz do niego myszą. Prawy przycisk na folderze zmienia nazwę albo go usuwa (pliki zostają w Ulubionych). Ulubione to tylko odnośniki: plik i jego dopowiedzenia zostają tam, gdzie były.</p></details>
       <details><summary>Czy muszę mieć Obsidiana?</summary><p>Nie. Czytnik otwiera dowolny plik .md z komputera: przyciskiem „Otwórz plik .md”, z menu „Otwórz za pomocą” albo z prawego przycisku na pliku. Folder z notatkami (np. vault Obsidiana) otworzysz w każdej chwili ikoną folderu w pasku → „Otwórz folder”. Daje on listę plików, wyszukiwarkę i działające linki <code>[[...]]</code>.</p></details>
@@ -457,6 +724,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Licencja Apache 2.0</a>
       <a href="mailto:ai@baranowski.consulting">Kontakt</a>
     </nav>
+    <p>Czytnik MD tworzy <a href="https://danielbaranowski.pl/" rel="author">Daniel Baranowski</a>, który w projekcie <a href="https://budujemyai.pl/">BudujemyAI</a> pomaga firmom wdrażać AI i buduje z jego pomocą własne narzędzia.</p>
     <p>Czytnik MD · Copyright 2026 Daniel Baranowski, BudujemyAI · ul. Ludwika Zamenhofa 26/4, 58-105 Świdnica · NIP 8842837406</p>
     <p>Zawiera bibliotekę markdown-it (licencja MIT) i Microsoft Edge WebView2 SDK (licencja w stylu BSD).</p>
   </footer>

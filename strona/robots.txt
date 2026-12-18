@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://czytnikmd.budujemyai.pl/sitemap.xml
