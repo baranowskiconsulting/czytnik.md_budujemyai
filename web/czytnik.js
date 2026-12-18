@@ -824,11 +824,11 @@
   }
   const schowajMenuPliku = () => { $("menu-pliku").hidden = true; };
 
-  function pokazMenuPliku(x, y, sciezka) {
+  function pokazMenuPliku(x, y, sciezka, naglowek) {
     const ulub = jestUlubiony(sciezka);
     pokazMenu(x, y, [
-      { tekst: "Otwórz", akcja: () => otworzWKarcie(sciezka, false) },
-      { tekst: "Otwórz w nowej karcie", skrot: "Ctrl+klik", akcja: () => otworzWKarcie(sciezka, true) },
+      { tekst: "Otwórz", akcja: () => otworzWKarcie(sciezka, false, naglowek) },
+      { tekst: "Otwórz w nowej karcie", skrot: "Ctrl+klik", akcja: () => otworzWKarcie(sciezka, true, naglowek) },
       { sep: true },
       ulub ? { tekst: "Usuń z ulubionych", akcja: () => usunZUlubionych(sciezka) }
         : { tekst: "Dodaj do ulubionych", skrot: "♡", akcja: () => dodajDoUlubionych(sciezka, null) },
@@ -1948,21 +1948,30 @@
     $(id).hidden = !$(id).hidden;
   }
 
-  // link [[...]] albo względny link do pliku .md w tekście; nowa = w nowej karcie
-  function otworzLink(a, nowa) {
+  // Dokąd prowadzi link [[...]] albo względny link do pliku .md w tekście:
+  // {sciezka, naglowek} — inny plik; {naglowek} — nagłówek w tym pliku; {brak} — nie ma pliku; {blad} — nie .md
+  function celLinku(a) {
     if (a.classList.contains("wikilink")) {
       const [plik, nagl] = a.dataset.cel.split("#");
-      if (!plik) { const h = znajdzNaglowek(nagl || ""); if (h) przewinDo(h); return; }
+      if (!plik) return { naglowek: nagl || "" };
       const cel = znajdzNotatke(plik);
-      if (cel) otworzWKarcie(cel, nowa, nagl); else toast("Nie ma takiego pliku: " + plik, true);
-      return;
+      return cel ? { sciezka: cel, naglowek: nagl } : { brak: plik };
     }
     const [plik, nagl] = a.dataset.wzgledny.split("#");
-    if (!/\.md$/i.test(plik)) { toast("Ten czytnik otwiera tylko pliki .md", true); return; }
+    if (!/\.md$/i.test(plik)) return { blad: "Ten czytnik otwiera tylko pliki .md" };
     const czesci = (folderBiezacy() + plik).split("/");
     const wynik = [];
     for (const c of czesci) { if (c === "..") wynik.pop(); else if (c && c !== ".") wynik.push(c); }
-    otworzWKarcie(wynik.join("/"), nowa, nagl);
+    return { sciezka: wynik.join("/"), naglowek: nagl };
+  }
+
+  // nowa = w nowej karcie
+  function otworzLink(a, nowa) {
+    const c = celLinku(a);
+    if (c.sciezka) otworzWKarcie(c.sciezka, nowa, c.naglowek);
+    else if (c.brak) toast("Nie ma takiego pliku: " + c.brak, true);
+    else if (c.blad) toast(c.blad, true);
+    else { const h = znajdzNaglowek(c.naglowek); if (h) przewinDo(h); }
   }
 
   // ------------------------------------------------------------------ zdarzenia
@@ -2060,6 +2069,18 @@
     $("tresc").addEventListener("auxclick", (e) => {
       const a = e.button === 1 && e.target.closest("a.wikilink, a[data-wzgledny]");
       if (a) { e.preventDefault(); otworzLink(a, true); }
+    });
+
+    // prawy przycisk na linku do pliku w tekście: to samo menu co na pliku w liście
+    // (link do nagłówka w tym pliku i link do pliku innego niż .md zostają przy zwykłym menu)
+    $("tresc").addEventListener("contextmenu", (e) => {
+      const a = e.target.closest("a.wikilink, a[data-wzgledny]");
+      if (!a || TELEFON.matches) return;
+      const c = celLinku(a);
+      if (!c.sciezka && !c.brak) return;
+      e.preventDefault();
+      if (c.brak) pokazMenu(e.clientX, e.clientY, [{ podpis: "Nie ma takiego pliku: " + c.brak }]);
+      else pokazMenuPliku(e.clientX, e.clientY, c.sciezka, c.naglowek);
     });
 
     // menu prawego przycisku: zamyka je kliknięcie obok, przewinięcie, utrata okna
