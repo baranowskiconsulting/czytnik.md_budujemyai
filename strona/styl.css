@@ -80,6 +80,9 @@ section { display: grid; gap: 28px; scroll-margin-top: 80px; }
 .menu { display: flex; gap: 18px; margin-left: auto; font-size: .93rem; }
 .menu a { color: var(--muted); text-decoration: none; }
 .menu a:hover { color: var(--fg); }
+.pasek-gora .repo { color: var(--muted); text-decoration: none; font-size: .93rem; white-space: nowrap; }
+.pasek-gora .repo:hover { color: var(--fg); }
+.pasek-gora .repo svg { display: none; width: 18px; height: 18px; fill: currentColor; }
 .ikona-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
 .ikona-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 :root[data-theme="dark"] .ik-ksiezyc, :root:not([data-theme="dark"]) .ik-slonce { display: none; }
@@ -232,6 +235,11 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
   .req div:nth-child(odd) { border-right: 0; }
   .req div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .logo small { display: none; }
+  .logo { white-space: nowrap; }
+  /* telefon: zamiast napisu mała ikona GitHuba, jak przycisk motywu obok */
+  .pasek-gora .repo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+  .pasek-gora .repo svg { display: block; }
+  .pasek-gora .repo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pasek-gora .btn-maly { padding: 8px 10px; }
   .klawisz { grid-template-columns: 96px 1fr; }
 }
@@ -243,7 +251,10 @@ dialog.pobierz::backdrop { background: rgba(10, 10, 14, .55); backdrop-filter: b
 .bez-js { text-align: center; padding: 16px; }
 .klawisz > kbd { justify-self: start; }
 .cta { border: 1px solid #34332f; }
-@media (max-width: 860px) { .pasek-gora .btn-maly { margin-left: auto; } }
+@media (max-width: 860px) { .pasek-gora .repo { margin-left: auto; } } /* menu schowane: link do repo i Pobierz po prawej */
+.pasek-gora .repo, .pasek-gora .btn-maly, .pasek-gora .ikona-btn { flex-shrink: 0; } /* przyciski nie ściskają się na wąskim ekranie */
+@media (max-width: 370px) { .pasek-gora .w { gap: 10px; } }
+@media (max-width: 340px) { .logo { font-size: 0; gap: 0; } } /* najwęższe telefony: samo logo bez napisu */
 
 /* ILUSTRACJA: okno widoczne na ekranie, niewidoczne w nagraniu */
 .nagranie-porownanie { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
