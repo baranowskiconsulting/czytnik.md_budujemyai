@@ -16,6 +16,7 @@ Baranowski, BudujemyAI. Licencja Apache 2.0.
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import json
 import mimetypes
@@ -37,6 +38,8 @@ FOLDER = Path(__file__).resolve().parent
 WEB = FOLDER / "web"
 PLIK_USTAWIEN = FOLDER / "ustawienia.json"
 PLIK_ULUBIONYCH = FOLDER / "ulubione.json"  # odnośniki do plików .md + foldery porządkujące (--ulubione zmienia)
+KOPIE = FOLDER / "kopie"  # poprzednie wersje plików .md sprzed poprawki akapitu (poza vaultem)
+ILE_KOPII = 20            # na jeden plik
 PROFIL_PRZEGLADARKI = FOLDER / ".profil"
 PORT_DOMYSLNY = 8797
 # Odcisk kodu serwera: uruchamiacz porównuje go z serwerem, który już działa w tle (np. sprzed aktualizacji)
@@ -306,6 +309,28 @@ def zapisz_atomowo(cel: Path, dane: bytes) -> None:
     tymczasowy = cel.with_name(cel.name + ".tmp")
     tymczasowy.write_bytes(dane)
     os.replace(tymczasowy, cel)
+
+
+def zrob_kopie(md: Path, dane: bytes) -> Path:
+    """Kopia pliku .md przed zapisem poprawki: kopie/<nazwa>.<skrót ścieżki>.<czas>.md, najwyżej ILE_KOPII na plik."""
+    KOPIE.mkdir(parents=True, exist_ok=True)
+    przedrostek = f"{md.stem}.{hashlib.sha1(str(md).casefold().encode('utf-8')).hexdigest()[:8]}."
+    cel = KOPIE / f"{przedrostek}{time.strftime('%Y%m%d-%H%M%S')}-{int(time.time() * 1000) % 1000:03d}.md"
+    cel.write_bytes(dane)
+    for stara in sorted(KOPIE.glob(przedrostek.replace("[", "[[]") + "*.md"))[:-ILE_KOPII]:
+        try:
+            stara.unlink()
+        except OSError:
+            pass
+    return cel
+
+
+def zapisz_poprawke(md: Path, tekst: str) -> None:
+    """Zapis pliku .md po poprawce akapitu: kopia poprzedniej wersji, BOM jak w oryginale, zapis atomowy."""
+    stare = md.read_bytes()
+    zrob_kopie(md, stare)
+    bom = codecs.BOM_UTF8 if stare.startswith(codecs.BOM_UTF8) else b""
+    zapisz_atomowo(md, bom + tekst.encode("utf-8"))
 
 
 def sprawdz_ulubione(dane: object) -> list:
@@ -596,6 +621,18 @@ class Obsluga(BaseHTTPRequestHandler):
                 dane["plik"] = md.name
                 zapisz_atomowo(dp, json.dumps(dane, ensure_ascii=False, indent=1).encode("utf-8"))
                 return self._json({"ok": True, "mtime": dp.stat().st_mtime})
+            if sciezka == "/api/plik":  # poprawka akapitu: cały nowy tekst pliku, tylko gdy plik się nie zmienił w międzyczasie
+                md = self._md(p.get("sciezka", ""))
+                if not jest_plikiem(md):
+                    return self._blad(404, "nie ma takiego pliku .md")
+                dane = json.loads(cialo.decode("utf-8"))
+                if not isinstance(dane, dict) or not isinstance(dane.get("tekst"), str):
+                    raise ValueError("brak treści")
+                obecny = md.stat().st_mtime
+                if dane.get("mtime") != obecny:
+                    return self._json({"blad": "plik zmienił się w międzyczasie", "konflikt": True, "mtime": obecny}, 409)
+                zapisz_poprawke(md, dane["tekst"])
+                return self._json({"ok": True, "mtime": md.stat().st_mtime})
             if sciezka == "/api/zapisz-jako":
                 dane = json.loads(cialo.decode("utf-8"))
                 if not isinstance(dane, dict) or not isinstance(dane.get("tresc"), str):

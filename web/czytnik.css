@@ -20,6 +20,7 @@
   --pigulka-tlo: rgba(255, 255, 255, .08);
   --pigulka-tekst: #d6d4cf;
   --dop: 167, 150, 255;
+  --popr: 110, 168, 255; /* poprawka tekstu akapitu (inny kolor niż dopowiedzenie) */
   --cien: 0 10px 34px rgba(0, 0, 0, .5);
   --podp-tlo: #f1efea;
   --podp-tekst: #1c1c1b;
@@ -51,6 +52,7 @@
   --pigulka-tlo: rgba(0, 0, 0, .07);
   --pigulka-tekst: #3a3936;
   --dop: 109, 84, 230;
+  --popr: 30, 98, 214;
   --cien: 0 10px 30px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .10);
   --podp-tlo: #22221f;
   --podp-tekst: #f4f3ef;
@@ -394,6 +396,22 @@ body.gra .szczelina .strefa, body.edycja .szczelina .strefa { display: none; }
 }
 .uchwyt-wysokosci:hover::after, .uchwyt-wysokosci.ciagniety::after { width: 72px; margin-left: -36px; background: rgb(var(--dop)); }
 body.ciagniecie-wysokosci, body.ciagniecie-wysokosci * { cursor: ns-resize !important; user-select: none; }
+/* poprawka akapitu (dwuklik / przytrzymanie): pole z tekstem Markdown w miejscu akapitu */
+.akapit-edytor {
+  position: relative; margin: .4em 0; padding: .65em 1em .8em;
+  background: rgba(var(--popr), .08); border: 1px solid rgba(var(--popr), .35); border-left: 3px solid rgb(var(--popr)); border-radius: 7px;
+}
+.akapit-edytor .dop-naglowek { color: rgb(var(--popr)); }
+.akapit-edytor textarea {
+  display: block; width: 100%; min-height: 64px; margin-top: .5em; padding: .6em .75em; resize: none;
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: .86em; line-height: 1.55; color: var(--tekst-mocny);
+  background: var(--tlo); border: 1px solid var(--ramka-mocna); border-radius: 6px; outline: none; white-space: pre-wrap; tab-size: 4;
+}
+.akapit-edytor textarea:focus { border-color: rgba(var(--popr), .8); box-shadow: 0 0 0 3px rgba(var(--popr), .18); }
+.akapit-edytor .przycisk.glowny { background: rgb(var(--popr)); border-color: rgb(var(--popr)); color: #fff; }
+.akapit-edytor .uchwyt-wysokosci:hover::after, .akapit-edytor .uchwyt-wysokosci.ciagniety::after { background: rgb(var(--popr)); }
+.blok.blysk { animation: blysk-popr 1.3s ease-out; border-radius: 6px; }
+@keyframes blysk-popr { 0%, 30% { box-shadow: 0 0 0 4px rgba(var(--popr), .6); } 100% { box-shadow: 0 0 0 4px rgba(var(--popr), 0); } }
 .dop-edytor.upuszczanie { outline: 2px dashed rgb(var(--dop)); outline-offset: 3px; }
 .miniatury { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .miniatury:empty { display: none; }
@@ -527,7 +545,7 @@ body.gra .graj .ik-pauza { display: block; }
   .spis-poz { padding: 9px 12px; font-size: 14px; }
   .wezel { min-height: 42px; font-size: 14px; }
   .filtr { height: 42px; }
-  .filtr input, .dop-edytor textarea { font-size: 16px; } /* 16 px: Chrome nie powiększa strony przy pisaniu */
+  .filtr input, .dop-edytor textarea, .akapit-edytor textarea { font-size: 16px; } /* 16 px: Chrome nie powiększa strony przy pisaniu */
 
   /* treść */
   .tresc { padding: 22px 18px 55vh; }

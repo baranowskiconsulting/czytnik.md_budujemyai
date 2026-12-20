@@ -294,10 +294,11 @@
   // ------------------------------------------------------------------ renderowanie dokumentu
   function renderuj() {
     if (!S.dane) return;
-    if (S.edytor) { S.czekaRender = true; return; }
+    if (S.edytor || S.akapit) { S.czekaRender = true; return; }
     const pozycja = zapamietajPozycje();
     const { fm, cialo } = rozdzielFrontmatter(S.dane.tekst);
-    const zrodlo = cialo.replace(/%%[\s\S]*?%%/g, "");
+    const przedCialem = (S.dane.tekst.slice(0, S.dane.tekst.length - cialo.length).match(/\n/g) || []).length;
+    const { tekst: zrodlo, mapa, liczba } = bezKomentarzy(cialo);
     const env = {};
     const tokeny = md.parse(zrodlo, env);
     const linie = zrodlo.split("\n");
@@ -310,7 +311,9 @@
       const pierwszy = tokeny[start];
       const zr = pierwszy.map ? linie.slice(pierwszy.map[0], pierwszy.map[1]).join("\n") : "";
       const koniec = pierwszy.map ? pierwszy.map[1] : (czesci.length ? czesci[czesci.length - 1].koniec : 0);
-      czesci.push({ html: md.renderer.render(tokeny.slice(start, i), md.options, env), zrodlo: zr, typ: pierwszy.type, tag: pierwszy.tag, koniec });
+      // linie pliku [od, do) tego bloku: do poprawki akapitu (z komentarzami %% w środku, jeśli są)
+      const zakres = pierwszy.map ? [przedCialem + mapa[pierwszy.map[0]], przedCialem + (pierwszy.map[1] < mapa.length ? mapa[pierwszy.map[1]] : liczba)] : null;
+      czesci.push({ html: md.renderer.render(tokeny.slice(start, i), md.options, env), zrodlo: zr, typ: pierwszy.type, tag: pierwszy.tag, koniec, zakres });
     }
     S.zrodloRender = zrodlo;
     S.konce = czesci.map((c) => c.koniec);
@@ -323,7 +326,7 @@
     tresc.innerHTML = html || '<p class="pusto">Plik jest pusty.</p>';
     S.bloki = czesci.map((c, k) => {
       const el = tresc.querySelector('.blok[data-b="' + k + '"]');
-      return { hash: hash(norm(c.zrodlo)), tekst: norm(el.textContent), el, szczelina: el.nextElementSibling };
+      return { hash: hash(norm(c.zrodlo)), tekst: norm(el.textContent), el, szczelina: el.nextElementSibling, zakres: c.zakres };
     });
     S.szczelinaStart = tresc.querySelector('.szczelina[data-k="-1"]');
     poprawLinki();
@@ -332,6 +335,25 @@
     S.slowa = S.bloki.reduce((n, b) => n + (b.tekst ? b.tekst.split(" ").length : 0), 0);
     przywrocPozycje(pozycja);
     aktualizujInfo();
+  }
+
+  // Komentarze Obsidiana %%…%% znikają z widoku, ale numery linii muszą zgadzać się z plikiem:
+  // mapa[i] = linia ciała pliku, od której zaczyna się linia i tekstu bez komentarzy.
+  function bezKomentarzy(cialo) {
+    const mapa = [0];
+    let wynik = "", linia = 0, ostatni = 0, m;
+    const kopiuj = (fragment) => {
+      for (let i = fragment.indexOf("\n"); i >= 0; i = fragment.indexOf("\n", i + 1)) mapa.push(++linia);
+      wynik += fragment;
+    };
+    const re = /%%[\s\S]*?%%/g;
+    while ((m = re.exec(cialo))) {
+      kopiuj(cialo.slice(ostatni, m.index));
+      linia += (m[0].match(/\n/g) || []).length;
+      ostatni = m.index + m[0].length;
+    }
+    kopiuj(cialo.slice(ostatni));
+    return { tekst: wynik, mapa, liczba: linia + 1 };
   }
 
   const htmlSzczeliny = (k) => '<div class="szczelina" data-k="' + k + '"><div class="strefa" title="Dodaj dopowiedzenie"><button class="plus" tabindex="-1">+</button></div></div>';
@@ -1068,6 +1090,7 @@
 
   async function otworz(sciezka, naglowek) {
     if (S.edytor && !zamknijEdytor(false)) { K.nowa = false; return; }
+    if (S.akapit && !zamknijEdycjeAkapitu(false)) { K.nowa = false; return; }
     const tenSam = S.dane && sciezka === S.sciezka && !S.przywroc;
     S.przywroc = false;
     if (S.sciezka && !tenSam) { clearTimeout(zapisPozycji); zapiszPozycjeTeraz(); }
@@ -1144,7 +1167,7 @@
   }
 
   async function sprawdzPlik() {
-    if (!S.sciezka) { await api("api/ping", { wTle: true }); return; }
+    if (!S.sciezka || S.akapit) { await api("api/ping", { wTle: true }); return; } // przy poprawce akapitu: konflikt sprawdza zapis
     const sciezka = S.sciezka;
     let st;
     try { st = await api("api/stan?sciezka=" + q(sciezka), { wTle: true }); } catch (e) { return; }
@@ -1267,6 +1290,7 @@
       h.ponow = [];
     }
     odswiezPrzyciskiHistorii();
+    return zmiany;
   }
 
   // ------------------------------------------------------------------ cofnij / ponów (Alt+Q / Alt+E)
@@ -1303,13 +1327,25 @@
   async function krokHistorii(wstecz) {
     if (!S.sciezka || historiaZajeta) return;
     if (S.edytor) { toast("Najpierw zapisz albo anuluj dopowiedzenie", true); return; }
+    if (S.akapit) { toast("Najpierw zapisz albo anuluj poprawkę tekstu", true); return; }
     const h = historia();
     const krok = (wstecz ? h.cofnij : h.ponow).pop();
     if (!krok) { toast(wstecz ? "Nie ma czego cofnąć" : "Nie ma czego ponowić"); return; }
     historiaZajeta = true;
     try {
-      await zmienDopowiedzenia((s) => { for (const x of krok.zmiany) ustawWersjeDop(s, x.id, wstecz ? x.przed : x.po); },
-        krok.zmiany.map((x) => x.id), true);
+      if (krok.tekst) {
+        // tylko gdy plik jest dokładnie w stanie po tej poprawce (przed nią przy ponawianiu): inne zmiany zostają
+        if (S.dane.tekst !== (wstecz ? krok.tekst.po : krok.tekst.przed)) throw new Error("plik zmienił się od tej poprawki, więc jej nie ruszam, żeby nie skasować innych zmian");
+        const nowy = wstecz ? krok.tekst.przed : krok.tekst.po;
+        const odp = await zapiszTekst(S.sciezka, nowy, S.mtime);
+        S.dane = Object.assign({}, S.dane, { tekst: nowy, mtime: odp.mtime });
+        S.mtime = odp.mtime;
+        renderuj();
+      }
+      if (krok.zmiany.length) {
+        await zmienDopowiedzenia((s) => { for (const x of krok.zmiany) ustawWersjeDop(s, x.id, wstecz ? x.przed : x.po); },
+          krok.zmiany.map((x) => x.id), true);
+      }
       (wstecz ? h.ponow : h.cofnij).push(krok);
       wstawDopowiedzenia();
       toast((wstecz ? "Cofnięto: " : "Ponowiono: ") + krok.opis);
@@ -1327,12 +1363,17 @@
     const h = S.sciezka ? historia() : { cofnij: [], ponow: [] };
     $("btn-cofnij").disabled = !h.cofnij.length;
     $("btn-ponow").disabled = !h.ponow.length;
-    $("btn-cofnij").title = h.cofnij.length ? "Cofnij: " + h.cofnij[h.cofnij.length - 1].opis + " (Alt+Q)" : "Cofnij zmianę dopowiedzeń (Alt+Q)";
-    $("btn-ponow").title = h.ponow.length ? "Ponów: " + h.ponow[h.ponow.length - 1].opis + " (Alt+E)" : "Ponów zmianę dopowiedzeń (Alt+E)";
+    $("btn-cofnij").title = h.cofnij.length ? "Cofnij: " + h.cofnij[h.cofnij.length - 1].opis + " (Alt+Q)" : "Cofnij zmianę dopowiedzeń albo poprawkę tekstu (Alt+Q)";
+    $("btn-ponow").title = h.ponow.length ? "Ponów: " + h.ponow[h.ponow.length - 1].opis + " (Alt+E)" : "Ponów zmianę dopowiedzeń albo poprawkę tekstu (Alt+E)";
   }
 
   // przewiń do dopowiedzenia (albo do jego akapitu, gdy po cofnięciu zniknęło) i mrugnij nim
   function pokazMiejsceDop(krok) {
+    if (krok.tekst) {
+      const b = S.bloki.find((x) => x.zakres && x.zakres[0] >= krok.tekst.zakres[0]);
+      if (b) { przewinDo(b.el); mrugnij(b.el); }
+      return;
+    }
     const x = krok.zmiany[0];
     const el = $("tresc").querySelector('.dopowiedzenie[data-id="' + CSS.escape(x.id) + '"]');
     if (el) { przewinDo(el); mrugnij(el); return; }
@@ -1464,6 +1505,7 @@
 
   function otworzEdytor({ k, d, pliki }) {
     if (!S.sciezka) return;
+    if (S.akapit) { toast("Najpierw zapisz albo anuluj poprawkę tekstu", true); S.akapit.ta.focus(); return; }
     if (S.edytor) {
       if (!zamknijEdytor(false)) { S.edytor.ta.focus(); return; }
     }
@@ -1527,8 +1569,8 @@
   // Wysokość pola dopowiedzenia: złap dolną krawędź (uchwyt pod polem) i przeciągnij w dół albo w górę.
   // Czytnik pamięta wybraną wysokość dla kolejnych dopowiedzeń; dwuklik na uchwycie przywraca domyślną.
   const WYS_MIN = 90;
-  function podepnijUchwytWysokosci(ta, uchwyt) {
-    const zapisana = LS.get("wysokoscDopowiedzenia", 0);
+  function podepnijUchwytWysokosci(ta, uchwyt, klucz = "wysokoscDopowiedzenia", domyslna = null) {
+    const zapisana = klucz ? LS.get(klucz, 0) : 0;
     if (zapisana >= WYS_MIN) ta.style.height = zapisana + "px";
     uchwyt.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -1544,14 +1586,200 @@
         window.removeEventListener("pointercancel", koniec);
         uchwyt.classList.remove("ciagniety");
         document.body.classList.remove("ciagniecie-wysokosci");
-        LS.set("wysokoscDopowiedzenia", ta.offsetHeight);
+        if (klucz) LS.set(klucz, ta.offsetHeight);
+        ta.dataset.recznie = "1";
         ta.focus();
       };
       window.addEventListener("pointermove", ruch);
       window.addEventListener("pointerup", koniec);
       window.addEventListener("pointercancel", koniec);
     });
-    uchwyt.addEventListener("dblclick", () => { ta.style.height = ""; LS.set("wysokoscDopowiedzenia", 0); ta.focus(); });
+    uchwyt.addEventListener("dblclick", () => {
+      ta.style.height = "";
+      delete ta.dataset.recznie;
+      if (klucz) LS.set(klucz, 0);
+      if (domyslna) domyslna();
+      ta.focus();
+    });
+  }
+
+  // ------------------------------------------------------------------ poprawka akapitu (dwuklik / przytrzymanie palcem)
+  // Akapit zamienia się w pole z jego tekstem Markdown: linie pliku S.bloki[k].zakres (z komentarzami %%).
+  // Zapis = cały plik z podmienionymi tylko tymi liniami, a reszta pliku (końce linii, właściwości) zostaje bez zmian.
+  // Serwer (albo telefon.js) zapisuje tylko wtedy, gdy plik nie zmienił się w międzyczasie, i robi kopię poprzedniej wersji.
+  const IK_POPRAWKA = '<svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h7M4 17h5M14.5 19.5l1-3.5 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg>';
+
+  function linieZKoncami(tekst) {
+    const wynik = [];
+    const re = /\r?\n/g;
+    let ostatni = 0, m;
+    while ((m = re.exec(tekst))) { wynik.push({ t: tekst.slice(ostatni, m.index), e: m[0] }); ostatni = m.index + m[0].length; }
+    wynik.push({ t: tekst.slice(ostatni), e: "" });
+    return wynik;
+  }
+
+  function podmienLinie(tekst, zakres, nowy) {
+    const [a, b] = zakres;
+    const linie = linieZKoncami(tekst);
+    const koniec = (linie[a] && linie[a].e) || (linie.find((l) => l.e) || { e: "\n" }).e; // końce linii jak w pliku
+    const nowe = nowy === "" ? [] : nowy.split("\n").map((t) => ({ t, e: koniec }));
+    if (nowe.length && b > a) nowe[nowe.length - 1].e = linie[b - 1].e; // np. ostatnia linia pliku bez końca linii
+    const wynik = [...linie.slice(0, a), ...nowe, ...linie.slice(b)];
+    return { tekst: wynik.map((l) => l.t + l.e).join(""), zakres: [a, a + nowe.length] };
+  }
+
+  // gdzie w nowej wersji pliku są te same linie (najbliżej dawnego miejsca)
+  function znajdzLinie(tekst, szukany, okolo) {
+    const linie = linieZKoncami(tekst).map((l) => l.t);
+    const wzor = szukany.split("\n");
+    let najlepszy = null;
+    for (let i = 0; i + wzor.length <= linie.length; i++) {
+      if (wzor.every((w, j) => linie[i + j] === w) && (najlepszy === null || Math.abs(i - okolo) < Math.abs(najlepszy - okolo))) najlepszy = i;
+    }
+    return najlepszy === null ? null : [najlepszy, najlepszy + wzor.length];
+  }
+
+  // blok, za którym stoją teraz dopowiedzenia poprawionego akapitu: ostatni z jego nowych bloków,
+  // a gdy akapit usunięto — poprzedni blok (albo początek pliku)
+  function blokPoPoprawce(zakres) {
+    const granica = zakres[1] > zakres[0] ? zakres[1] : zakres[0];
+    let k = -1;
+    S.bloki.forEach((b, i) => { if (b.zakres && b.zakres[0] < granica) k = i; });
+    return k;
+  }
+
+  const zapiszTekst = (sciezka, tekst, mtime) => api("api/plik?sciezka=" + q(sciezka), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tekst, mtime }),
+  });
+
+  function dopasujWysokosc(ta) {
+    if (ta.dataset.recznie) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.min(Math.max(ta.scrollHeight + 4, 64), Math.round(innerHeight * 0.7)) + "px";
+  }
+
+  function otworzEdycjeAkapitu(k, slowo) {
+    if (!S.dane || !S.bloki[k]) return;
+    if (S.edytor) { toast("Najpierw zapisz albo anuluj dopowiedzenie", true); S.edytor.ta.focus(); return; }
+    if (S.akapit) {
+      if (S.akapit.k === k) { S.akapit.ta.focus(); return; }
+      if (!zamknijEdycjeAkapitu(false)) { S.akapit.ta.focus(); return; }
+    }
+    const b = S.bloki[k];
+    if (!b.zakres) { toast("Tego fragmentu nie da się poprawić w czytniku", true); return; }
+    stop();
+    const linie = linieZKoncami(S.dane.tekst);
+    const zakres = b.zakres.slice();
+    // markdown-it dolicza do listy pustą linię za nią: zostaje w pliku, żeby lista nie skleiła się z następnym blokiem
+    while (zakres[1] > zakres[0] + 1 && !linie[zakres[1] - 1].t.trim()) zakres[1]--;
+    const zrodlo = linie.slice(zakres[0], zakres[1]).map((l) => l.t).join("\n");
+    const ed = document.createElement("div");
+    ed.className = "akapit-edytor";
+    ed.innerHTML = '<div class="dop-naglowek">' + IK_POPRAWKA + "<span>Poprawka tekstu</span></div>" +
+      '<textarea spellcheck="true" aria-label="Tekst akapitu (Markdown)"></textarea>' +
+      '<div class="uchwyt-wysokosci" title="Przeciągnij w dół albo w górę, żeby zmienić wysokość pola (dwuklik: dopasuj do tekstu)"></div>' +
+      '<div class="dop-dol"><span class="podp">Ctrl+Enter — zapisz w pliku · Esc — anuluj · Alt+Q cofa</span>' +
+      '<button class="przycisk" data-akcja="anuluj">Anuluj</button>' +
+      '<button class="przycisk glowny" data-akcja="zapisz">Zapisz w pliku</button></div>';
+    const A = { el: ed, ta: ed.querySelector("textarea"), k, zakres, start: zrodlo, przed: S.dane.tekst, blok: b.el };
+    A.ta.value = zrodlo;
+    b.el.after(ed);
+    b.el.hidden = true;
+    S.akapit = A;
+    document.body.classList.add("edycja");
+    dopasujWysokosc(A.ta);
+    A.ta.addEventListener("input", () => dopasujWysokosc(A.ta));
+    podepnijUchwytWysokosci(A.ta, ed.querySelector(".uchwyt-wysokosci"), null, () => dopasujWysokosc(A.ta));
+    A.ta.addEventListener("keydown", (e) => {
+      const zapis = (e.key === "Enter" && (e.ctrlKey || e.metaKey)) || ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s");
+      if (zapis) { e.preventDefault(); zapiszAkapit(); }
+      else if (e.key === "Escape") { e.preventDefault(); zamknijEdycjeAkapitu(false); }
+    });
+    ed.querySelector('[data-akcja="anuluj"]').addEventListener("click", () => zamknijEdycjeAkapitu(false));
+    ed.querySelector('[data-akcja="zapisz"]').addEventListener("click", zapiszAkapit);
+    A.ta.focus({ preventScroll: true });
+    const poz = slowo ? zrodlo.indexOf(slowo) : -1; // dwuklik zaznaczył słowo: to samo słowo zaznaczone w polu
+    if (poz >= 0) A.ta.setSelectionRange(poz, poz + slowo.length); else A.ta.setSelectionRange(zrodlo.length, zrodlo.length);
+    const r = ed.getBoundingClientRect(), p = $("przewijak").getBoundingClientRect();
+    if (r.bottom > p.bottom - 90 || r.top < p.top) ed.scrollIntoView({ block: "center" });
+  }
+
+  function zamknijEdycjeAkapitu(bezPytania) {
+    const A = S.akapit;
+    if (!A) return true;
+    if (!bezPytania && A.ta.value.replace(/\r\n/g, "\n") !== A.start && !confirm("Odrzucić niezapisaną poprawkę tekstu?")) return false;
+    A.el.remove();
+    A.blok.hidden = false;
+    S.akapit = null;
+    document.body.classList.remove("edycja");
+    if (S.czekaRender) { S.czekaRender = false; renderuj(); }
+    return true;
+  }
+
+  async function zapiszAkapit() {
+    const A = S.akapit;
+    if (!A || A.zapisywanie) return;
+    const nowy = A.ta.value.replace(/\r\n/g, "\n");
+    if (nowy === A.start) { zamknijEdycjeAkapitu(true); return; }
+    A.zapisywanie = true;
+    const sciezka = S.sciezka;
+    let baza = S.dane, wynik = podmienLinie(A.przed, A.zakres, nowy), odp, polaczono = false;
+    try {
+      try {
+        odp = await zapiszTekst(sciezka, wynik.tekst, S.mtime);
+      } catch (e) {
+        if (!(e.dane && e.dane.konflikt)) throw e;
+        // plik zmienił się na dysku w czasie poprawki (np. Claude albo Obsidian): jeśli ten akapit jest tam
+        // bez zmian, poprawka trafia do nowej wersji pliku; inne zmiany zostają
+        const swiezy = await api("api/plik?sciezka=" + q(sciezka));
+        const zakres = znajdzLinie(swiezy.tekst, A.start, A.zakres[0]);
+        if (!zakres) {
+          let wSchowku = true;
+          try { await navigator.clipboard.writeText(nowy); } catch (b) { wSchowku = false; }
+          if (!wSchowku) { // bez schowka pole zostaje otwarte, żeby poprawka nie zginęła
+            A.zapisywanie = false;
+            toast("Ten akapit zmienił się na dysku w czasie poprawki. Skopiuj swoją wersję z pola, kliknij Anuluj i wklej ją ponownie.", true);
+            return;
+          }
+          S.czekaRender = false;
+          zamknijEdycjeAkapitu(true);
+          S.dane = swiezy;
+          S.mtime = swiezy.mtime;
+          renderuj();
+          toast("Ten akapit zmienił się na dysku w czasie poprawki. Twoja wersja jest w schowku — wklej ją ponownie.", true);
+          return;
+        }
+        baza = swiezy;
+        wynik = podmienLinie(swiezy.tekst, zakres, nowy);
+        odp = await zapiszTekst(sciezka, wynik.tekst, swiezy.mtime);
+        polaczono = true;
+      }
+    } catch (e) {
+      A.zapisywanie = false;
+      toast("Nie udało się zapisać poprawki: " + e.message, true);
+      return;
+    }
+    // dopowiedzenia przypięte za tym akapitem (na starym układzie bloków) idą za nim
+    const ids = S.dop.dopowiedzenia.filter((d) => przypnij(d) === A.k).map((d) => d.id);
+    S.czekaRender = false;
+    zamknijEdycjeAkapitu(true);
+    S.dane = Object.assign({}, baza, { tekst: wynik.tekst, mtime: odp.mtime });
+    S.mtime = odp.mtime;
+    renderuj();
+    let zmiany = [];
+    if (ids.length) {
+      const k = blokPoPoprawce(wynik.zakres);
+      try { zmiany = await zmienDopowiedzenia((s) => { for (const d of s.dopowiedzenia) if (ids.includes(d.id)) d.po = kotwica(k); }, ids, true); }
+      catch (e) { toast("Poprawka zapisana, ale dopowiedzenia nie przesunęły się za akapitem: " + e.message, true); }
+      wstawDopowiedzenia();
+    }
+    const h = historia();
+    h.cofnij.push({ tekst: { przed: baza.tekst, po: wynik.tekst, zakres: wynik.zakres }, zmiany, opis: "poprawka tekstu" });
+    h.ponow = [];
+    odswiezPrzyciskiHistorii();
+    toast(odp.kopia ? "Zapisano w kopii w telefonie. Oryginał (np. na Dysku Google) jest bez zmian — zabierzesz go przez Zapisz jako."
+      : polaczono ? "Zapisano. Plik zmienił się w międzyczasie, więc poprawka trafiła do jego nowej wersji."
+        : "Zapisano poprawkę w pliku (Alt+Q cofa)");
   }
 
   function rysujMiniatury() {
@@ -1904,6 +2132,7 @@
     const nazwa = bezpiecznaNazwa($("zapisz-nazwa").value) || S.dane.nazwa + " (z dopowiedzeniami)";
     $("okno-zapisz").hidden = true;
     if (S.edytor && !zamknijEdytor(false)) return;
+    if (S.akapit && !zamknijEdycjeAkapitu(false)) return;
     if (formatZapisu === "pdf") zapiszPdf(nazwa); else zapiszMd(nazwa, false);
   }
 
@@ -2083,6 +2312,28 @@
       else pokazMenuPliku(e.clientX, e.clientY, c.sciezka, c.naglowek);
     });
 
+    // poprawka akapitu: dwuklik na komputerze, przytrzymanie palcem na telefonie
+    const blokDoPoprawki = (cel) => {
+      if (!(cel instanceof Element) || cel.closest("a, img, button, input, textarea, .dopowiedzenie, .dop-edytor, .akapit-edytor, .szczelina, .callout.zwijany > .callout-tytul, .nieprzypiete")) return null;
+      return cel.closest("#tresc .blok");
+    };
+    $("tresc").addEventListener("dblclick", (e) => {
+      if (TELEFON.matches) return;
+      const blok = blokDoPoprawki(e.target);
+      if (!blok) return;
+      const slowo = String(window.getSelection() || "").trim();
+      window.getSelection().removeAllRanges();
+      otworzEdycjeAkapitu(Number(blok.dataset.b), slowo);
+    });
+    $("tresc").addEventListener("contextmenu", (e) => {
+      if (!TELEFON.matches) return;
+      const blok = blokDoPoprawki(e.target);
+      if (!blok) return;
+      e.preventDefault();
+      window.getSelection().removeAllRanges();
+      otworzEdycjeAkapitu(Number(blok.dataset.b), "");
+    });
+
     // menu prawego przycisku: zamyka je kliknięcie obok, przewinięcie, utrata okna
     document.addEventListener("mousedown", (e) => { if (!e.target.closest("#menu-pliku, #btn-otworz")) schowajMenuPliku(); });
     $("drzewo-lista").addEventListener("scroll", schowajMenuPliku, { passive: true });
@@ -2152,6 +2403,7 @@
     window.addEventListener("beforeunload", (e) => {
       zapiszPozycjeTeraz();
       if (S.edytor && S.edytor.ta.value + "|" + S.edytor.obrazy.map((o) => o.id).join(",") !== S.edytor.start) { e.preventDefault(); e.returnValue = ""; }
+      if (S.akapit && S.akapit.ta.value.replace(/\r\n/g, "\n") !== S.akapit.start) { e.preventDefault(); e.returnValue = ""; }
     });
   }
 

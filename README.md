@@ -18,6 +18,7 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 - **Niewidoczny w nagraniu** — ikona oka ukrywa okno czytnika przed nagrywaniem i udostępnianiem ekranu (np. OBS, Teams, Zoom). Ty widzisz je dalej (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+).
 - **Spis treści** po lewej (stały panel z nagłówkami, bieżąca część podświetlona) i **drzewo plików** po prawej z wyszukiwarką. Każdy panel chowasz przyciskiem **−**, a przywracasz ikoną w pasku u góry; szerokość kolumny „pełna” rozciąga tekst na całe okno.
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
+- **Poprawka tekstu na miejscu**: dwuklik w akapit, nagłówek, listę albo tabelę (na telefonie przytrzymanie palcem) pokazuje jego tekst Markdown; `Ctrl+Enter` zapisuje w pliku tylko ten fragment (końce linii, BOM, właściwości i komentarze `%%` zostają), `Esc` anuluje. Przed zapisem kopia poprzedniej wersji trafia do `kopie/` obok czytnika (ostatnie 20 na plik), a `Alt+Q` / `Alt+E` cofa i ponawia. Gdy plik zmienił się na dysku w trakcie poprawki, czytnik wstawia ją do nowej wersji (jeśli ten akapit się nie zmienił) albo zostawia ją w schowku.
 - **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Wysokość pola zmieniasz, przeciągając jego dolną krawędź (czytnik ją pamięta, dwuklik przywraca domyślną). Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
 - **Karty**: prawy przycisk na pliku w liście albo na linku do pliku w tekście → *Otwórz w nowej karcie* (albo Ctrl+klik / środkowy przycisk, także na linkach `[[...]]`). Karty są na górze okna, kliknięcie przełącza plik, każda pamięta miejsce czytania; `Ctrl+Tab` / `Ctrl+Shift+Tab` przełącza, `Ctrl+W` albo × zamyka, a kolejność zmieniasz, przeciągając kartę myszą w lewo albo w prawo. Karty zostają po ponownym uruchomieniu (na telefonie jeden plik naraz).
 - **Ulubione** (serce w pasku, klawisz `Y`): odnośniki do plików `.md` (nic nie jest kopiowane, dopowiedzenia zostają przy oryginale) w górnej części kolumny plików. Serce ♡ przy nazwie pliku dodaje albo usuwa, prawy przycisk na pliku w liście też. Foldery tematyczne (ikona folderu z plusem), przeciąganie plików myszą do folderów i z listy plików, prawy przycisk: przenieś, zmień nazwę, usuń. Zapis w `ulubione.json` obok czytnika (pełne ścieżki, więc działa też bez folderu z notatkami); na telefonie w pamięci aplikacji.
@@ -52,6 +53,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `→` `←` | szybciej / wolniej w trakcie przewijania (bez zatrzymywania) |
 | `+` `−` | większy / mniejszy tekst |
 | `N` | nowe dopowiedzenie w miejscu czytania |
+| dwuklik w akapit | poprawka tekstu w pliku (`Ctrl+Enter` zapisuje, `Esc` anuluje) |
 | `Ctrl+V` | wklej obrazek jako dopowiedzenie w miejscu czytania |
 | `E` | spis treści — pokaż / schowaj |
 | `R` | lista dopowiedzeń — pokaż / schowaj |
@@ -79,7 +81,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 
 Bezpieczeństwo:
 - serwer słucha tylko na komputerze lokalnym i sprawdza nagłówek `Host` (ochrona przed podszyciem przez obce strony),
-- czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json` oraz nowe pliki `.md` z „Zapisz jako” (w miejscu wybranym w systemowym oknie, nigdy w miejsce pliku źródłowego), i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
+- czyta wyłącznie pliki `.md` i obrazki, a zapisuje wyłącznie pliki `*.dopowiedzenia.json`, nowe pliki `.md` z „Zapisz jako” (w miejscu wybranym w systemowym oknie, nigdy w miejsce pliku źródłowego) i poprawki akapitów w otwartym pliku `.md` (tylko gdy plik nie zmienił się w międzyczasie, z kopią w `kopie/`), i to tylko na prośbę własnego okna (sprawdzany nagłówek `Origin`),
 - strona ma politykę CSP: skrypty wpisane w plikach Markdown się nie uruchamiają.
 
 Ustawienia lokalne (folder notatek, opcjonalny) są w `ustawienia.json` obok `czytnik.py`. Folder zmienisz w czytniku (ikona folderu → Otwórz folder, albo Aa → Folder z notatkami) albo usuwając ten plik. Jeśli folderu przy starcie nie widać (np. Dysk Google dopiero się uruchamia), czytnik czeka i dołącza go sam.

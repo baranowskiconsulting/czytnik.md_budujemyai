@@ -115,6 +115,22 @@
     throw blad(404, "nie znaleziono");
   }
 
+  // Kopia pliku .md przed zapisem poprawki akapitu: pamięć aplikacji, folder „kopie”, najwyżej ILE_KOPII na plik.
+  const ILE_KOPII = 20;
+  async function kopiaZapasowa(sciezka, dane) {
+    const kopie = await Z.korzen.getDirectoryHandle("kopie", { create: true });
+    const przedrostek = sciezka.replace(/[\\/:*?"<>|]/g, "_") + ".";
+    const czas = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 19);
+    const cel = await kopie.getFileHandle(przedrostek + czas + ".md", { create: true });
+    const zapis = await cel.createWritable();
+    await zapis.write(dane);
+    await zapis.close();
+    const nazwy = [];
+    for await (const [nazwa] of kopie.entries()) if (nazwa.startsWith(przedrostek)) nazwy.push(nazwa);
+    nazwy.sort();
+    for (const stara of nazwy.slice(0, -ILE_KOPII)) await kopie.removeEntry(stara).catch(() => {});
+  }
+
   // ---------------------------------------------------------------- api (to samo co czytnik.py)
   async function obsluz(z) {
     const url = new URL(z.url);
@@ -182,6 +198,22 @@
       await zapis.write(JSON.stringify(dane, null, 1));
       await zapis.close();
       return json({ ok: true, mtime: (await cel.getFile()).lastModified });
+    }
+    if (z.metoda === "POST" && sciezka === "api/plik") {
+      // poprawka akapitu: cały nowy tekst pliku, tylko gdy plik nie zmienił się w międzyczasie
+      const w = await znajdzMd(p.sciezka);
+      const dane = JSON.parse(z.cialo || "{}");
+      if (typeof dane.tekst !== "string") throw blad(400, "brak treści");
+      const f = await w.plik.getFile();
+      if (dane.mtime !== f.lastModified) return json({ blad: "plik zmienił się w międzyczasie", konflikt: true, mtime: f.lastModified }, 409);
+      const stare = new Uint8Array(await f.arrayBuffer());
+      await kopiaZapasowa(p.sciezka, stare);
+      const bom = stare[0] === 0xef && stare[1] === 0xbb && stare[2] === 0xbf ? "\ufeff" : "";
+      const zapis = await w.plik.createWritable();
+      await zapis.write(bom + dane.tekst);
+      await zapis.close();
+      // plik „Na telefonie” to kopia z Dysku Google albo z Udostępnij: oryginał zostaje bez zmian
+      return json({ ok: true, mtime: (await w.plik.getFile()).lastModified, kopia: w.rodzic === Z.opfs });
     }
     if (z.metoda === "POST" && sciezka === "api/ulubione") {
       const dane = JSON.parse(z.cialo || "{}");

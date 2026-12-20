@@ -1,6 +1,7 @@
 """Testy serwera czytnika: python -m unittest discover -s testy"""
 
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -13,7 +14,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import czytnik  # noqa: E402
 
-PORT = 8798
+def wolny_port() -> int:
+    """Wolny port na tym komputerze: testy nie mogą trafić na port czytnika (8797) ani innych programów."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+PORT = wolny_port()
 
 
 class TestSerwera(unittest.TestCase):
@@ -209,6 +217,45 @@ class TestSerwera(unittest.TestCase):
                 self.assertEqual(kod, 400)
             self.assertEqual(len(json.loads(plik.read_text(encoding="utf-8"))["elementy"]), 2)
 
+    def test_poprawka_akapitu(self):
+        """Zapis poprawki: tylko po Origin, kontrola konfliktu, kopia poprzedniej wersji, BOM i CRLF zachowane."""
+        from unittest import mock
+
+        md = self.vault / "Notatki" / "Edycja.md"
+        md.write_bytes(b"\xef\xbb\xbf---\r\ntitle: x\r\n---\r\n# T\r\n\r\nAkapit stary.\r\n")
+        sciezka = "/api/plik?sciezka=" + self.q("Notatki/Edycja.md")
+        with tempfile.TemporaryDirectory() as kopie, mock.patch.object(czytnik, "KOPIE", Path(kopie)), \
+                mock.patch.object(czytnik, "ILE_KOPII", 3):
+            dane = json.loads(self.zapytaj(sciezka)[1])
+            self.assertTrue(dane["tekst"].startswith("---\r\n"))  # BOM nie trafia do okna
+            nowy = dane["tekst"].replace("stary", "nowy")
+            kod, cialo = self.zapytaj(sciezka, {"tekst": nowy, "mtime": dane["mtime"]}, origin=False)
+            self.assertEqual(kod, 403)
+            kod, cialo = self.zapytaj(sciezka, {"tekst": nowy, "mtime": dane["mtime"]})
+            self.assertEqual(kod, 200)
+            self.assertEqual(md.read_bytes(), b"\xef\xbb\xbf---\r\ntitle: x\r\n---\r\n# T\r\n\r\nAkapit nowy.\r\n")
+            kopia = list(Path(kopie).glob("Edycja.*.md"))
+            self.assertEqual(len(kopia), 1)
+            self.assertIn(b"Akapit stary.", kopia[0].read_bytes())
+            # stary mtime = plik zmienił się w międzyczasie: nic nie zapisujemy
+            kod, cialo = self.zapytaj(sciezka, {"tekst": "zły zapis", "mtime": dane["mtime"]})
+            self.assertEqual((kod, json.loads(cialo)["konflikt"]), (409, True))
+            self.assertIn(b"Akapit nowy.", md.read_bytes())
+            # rotacja kopii: najwyżej ILE_KOPII na plik
+            for i in range(4):
+                mtime = json.loads(self.zapytaj(sciezka)[1])["mtime"]
+                self.assertEqual(self.zapytaj(sciezka, {"tekst": f"wersja {i}\r\n", "mtime": mtime})[0], 200)
+            self.assertEqual(len(list(Path(kopie).glob("Edycja.*.md"))), 3)
+            self.assertEqual(md.read_bytes(), b"\xef\xbb\xbfwersja 3\r\n")
+            # tylko istniejące pliki .md
+            kod, _ = self.zapytaj("/api/plik?sciezka=" + self.q("Notatki/obraz.png"), {"tekst": "x", "mtime": 0})
+            self.assertEqual(kod, 400)
+            kod, _ = self.zapytaj("/api/plik?sciezka=" + self.q("Notatki/Nie ma.md"), {"tekst": "x", "mtime": 0})
+            self.assertEqual(kod, 404)
+            kod, _ = self.zapytaj("/api/plik?sciezka=" + self.q("../poza/zewn.md"), {"tekst": "x", "mtime": 0})
+            self.assertEqual(kod, 400)
+        md.unlink()
+
     def test_kod_i_zakonczenie(self):
         kod, cialo = self.zapytaj("/api/ping")
         self.assertEqual(json.loads(cialo)["kod"], czytnik.KOD)
@@ -219,22 +266,23 @@ class TestSerwera(unittest.TestCase):
         """Uruchamiacz wyłącza serwer z innym kodem (sprzed aktualizacji) i startuje nowy."""
         from unittest import mock
 
-        stary = czytnik.Serwer(("127.0.0.1", 8795), None, wygasanie=False)
+        port = wolny_port()
+        stary = czytnik.Serwer(("127.0.0.1", port), None, wygasanie=False)
         watek = threading.Thread(target=stary.serve_forever, daemon=True)
         watek.start()
         with mock.patch.object(czytnik, "KOD", "inny-kod"):
-            czytnik.zatrzymaj_serwer(8795)
+            czytnik.zatrzymaj_serwer(port)
         watek.join(timeout=5)
         stary.server_close()
         self.assertFalse(watek.is_alive())
-        self.assertFalse(czytnik.serwer_dziala(8795))
+        self.assertFalse(czytnik.serwer_dziala(port))
         with mock.patch.object(czytnik, "stan_serwera", return_value={"app": "czytnik-md", "kod": "stary"}), \
              mock.patch.object(czytnik, "zatrzymaj_serwer") as zatrzymaj, \
              mock.patch.object(czytnik, "serwer_dziala", return_value=True), \
              mock.patch.object(czytnik.subprocess, "Popen") as popen, \
              mock.patch.object(czytnik, "wczytaj_ustawienia", return_value={}):
-            self.assertEqual(czytnik.przygotuj_adres(None, 8795), "http://127.0.0.1:8795/")
-            zatrzymaj.assert_called_once_with(8795)
+            self.assertEqual(czytnik.przygotuj_adres(None, port), f"http://127.0.0.1:{port}/")
+            zatrzymaj.assert_called_once_with(port)
             popen.assert_called_once()
 
     def test_statyczne_bez_wyjscia(self):
@@ -247,7 +295,7 @@ class TestSerwera(unittest.TestCase):
 class TestBezFolderu(unittest.TestCase):
     """Czytnik bez folderu z notatkami: dowolne pliki .md z komputera; folder można wybrać później."""
 
-    PORT = 8796
+    PORT = wolny_port()
 
     @classmethod
     def setUpClass(cls):
@@ -335,7 +383,7 @@ class TestBezFolderu(unittest.TestCase):
 class TestFolderPozniej(unittest.TestCase):
     """Po starcie komputera dysk z folderem (np. Dysk Google) pojawia się dopiero po chwili albo na chwilę znika."""
 
-    PORT = 8794
+    PORT = wolny_port()
     zapytaj = TestBezFolderu.zapytaj
 
     def setUp(self):
@@ -413,7 +461,7 @@ class TestFolderPozniej(unittest.TestCase):
 class TestWygasania(unittest.TestCase):
     """Serwer w tle wyłącza się bez okien, ale nie po uśpieniu laptopa."""
 
-    PORT = 8793
+    PORT = wolny_port()
 
     def setUp(self):
         self.serwer = czytnik.Serwer(("127.0.0.1", self.PORT), None, wygasanie=True)

@@ -33,7 +33,7 @@
    "applicationSubCategory": "Czytnik plików Markdown i prompter",
    "operatingSystem": "Windows 10, Windows 11, Android",
    "softwareRequirements": "Windows: Python 3.10+ i Microsoft Edge WebView2; Android: Google Chrome",
-   "softwareVersion": "1.6.1",
+   "softwareVersion": "1.7.0",
    "inLanguage": "pl",
    "isAccessibleForFree": true,
    "offers": {
@@ -48,6 +48,7 @@
     "Czytelne pliki .md i notatki z Obsidiana: ramki, tabele, listy zadań, linki [[...]] i obrazki",
     "Autoprzewijanie jak w prompterze: Spacja, 20 poziomów tempa, zmiana tempa bez zatrzymywania",
     "Dopowiedzenia między akapitami, także z obrazkami, zapisywane obok pliku bez zmiany pliku .md",
+    "Poprawka tekstu akapitu na miejscu (dwuklik), z kopią poprzedniej wersji i cofaniem",
     "Okno niewidoczne w nagraniu ekranu (Windows)",
     "Karty, ulubione z folderami i wyszukiwarka plików",
     "Zapis jako nowy plik .md z dopowiedzeniami albo PDF",
@@ -119,7 +120,15 @@
      "name": "Czy czytnik może zepsuć mój plik?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami nazwa.dopowiedzenia.json obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika."
+      "text": "Nie. Plik .md zmienia się tylko wtedy, gdy sam zapiszesz poprawkę akapitu, i to tylko w tym jednym fragmencie. Przed zapisem czytnik zachowuje kopię poprzedniej wersji (ostatnie 20, w folderze kopie obok czytnika), a strzałka ← albo Alt+Q cofa poprawkę. Jeśli w tym czasie plik zmienił się na dysku (np. poprawił go Claude albo Obsidian), Twoja poprawka trafia do jego nowej wersji i nic nie znika. Dopowiedzenia zapisują się osobno, w pliku nazwa.dopowiedzenia.json obok."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Jak poprawić tekst w pliku .md?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Na komputerze kliknij dwa razy w akapit, nagłówek, listę albo tabelę, a na telefonie przytrzymaj go palcem. W tym miejscu pojawi się pole z tekstem Markdown tego fragmentu. Popraw go i naciśnij Ctrl+Enter albo „Zapisz w pliku”, a Esc albo „Anuluj” zostawia plik bez zmian. Na telefonie poprawka w otwartym folderze trafia do oryginału, a w pliku otwartym pojedynczo (np. z Dysku Google) do jego kopii w telefonie. Oryginał zabierzesz wtedy przez „Zapisz jako”."
      }
     },
     {
@@ -319,10 +328,10 @@
           Zainstaluj na telefonie
         </button>
       </div>
-      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.6.1</span> · bez konta, bez opłat</p>
+      <p class="pod-przyciskiem">Windows 10/11 i Android (Chrome) · wersja <span data-wersja>1.7.0</span> · bez konta, bez opłat</p>
       <div class="chips">
         <span class="chip">działa offline</span>
-        <span class="chip">plik .md bez zmian</span>
+        <span class="chip">poprawki na miejscu</span>
         <span class="chip">Android</span>
         <span class="chip">zapis do PDF</span>
         <span class="chip">niewidoczny w nagraniu</span>
@@ -452,6 +461,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         <h2>Twoje uwagi przy tekście, nie w tekście</h2>
         <ul>
           <li>Najedź między akapity i kliknij <b>+</b> albo naciśnij <b>N</b> w miejscu czytania.</li>
+          <li><b>Poprawka tekstu na miejscu:</b> kliknij dwa razy w akapit (na telefonie przytrzymaj go palcem), popraw zdanie i zapisz <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Czytnik zmienia w pliku .md tylko ten fragment, zachowuje kopię poprzedniej wersji, a strzałka ← (<kbd>Alt</kbd>+<kbd>Q</kbd>) cofa poprawkę.</li>
           <li><b>Ctrl+V</b> wkleja zrzut ekranu jako dopowiedzenie, <b>Ctrl+Enter</b> zapisuje. Pole wpisywania powiększysz, przeciągając jego dolną krawędź w dół.</li>
           <li>Dopowiedzenia trafiają do pliku <code>nazwa.dopowiedzenia.json</code> obok. Po zmianie scenariusza zostają przy swoim akapicie.</li>
           <li><b>Spis treści</b>, <b>lista dopowiedzeń</b> i <b>lista plików</b> z wyszukiwarką chowasz przyciskiem „−” albo klawiszem <kbd>E</kbd> (spis), <kbd>R</kbd> (dopowiedzenia) i <kbd>T</kbd> (pliki), a przywracasz ikoną w pasku lub tym samym klawiszem.</li>
@@ -635,6 +645,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <div class="klawisz"><div><kbd>↑</kbd> <kbd>↓</kbd></div><span>szybciej / wolniej</span></div>
       <div class="klawisz"><div><kbd>+</kbd> <kbd>−</kbd></div><span>większy / mniejszy tekst</span></div>
       <div class="klawisz"><kbd>N</kbd><span>nowe dopowiedzenie w miejscu czytania</span></div>
+      <div class="klawisz"><kbd>dwuklik</kbd><span>w akapit: poprawka tekstu w pliku .md (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> zapisuje, <kbd>Esc</kbd> anuluje)</span></div>
       <div class="klawisz"><div><kbd>Ctrl</kbd>+<kbd>V</kbd></div><span>wklej obrazek jako dopowiedzenie</span></div>
       <div class="klawisz"><kbd>E</kbd><span>spis treści — pokaż / schowaj</span></div>
       <div class="klawisz"><kbd>R</kbd><span>lista dopowiedzeń — pokaż / schowaj</span></div>
@@ -682,7 +693,8 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
       <details><summary>Jak otworzyć plik .md w Windows?</summary><p>Zainstaluj Czytnik MD, kliknij plik .md prawym przyciskiem i wybierz „Otwórz za pomocą → Czytnik MD”. Żeby pliki .md otwierały się zawsze dwuklikiem: „Otwórz za pomocą → Wybierz inną aplikację → Czytnik MD → Zawsze”. Plik otworzy się z nagłówkami, tabelami i obrazkami, a sam plik .md się nie zmieni.</p></details>
       <details><summary>Czy to naprawdę bezpłatne?</summary><p>Tak. Czytnik MD jest otwartym oprogramowaniem na licencji Apache 2.0: możesz go używać prywatnie i w firmie, zmieniać i udostępniać dalej na warunkach licencji.</p></details>
       <details><summary>Czy Czytnik MD działa jak darmowy prompter?</summary><p>Tak. Spacja uruchamia autoprzewijanie, a strzałki zmieniają tempo bez zatrzymywania tekstu. Ikona oka ukrywa okno czytnika przed nagrywaniem ekranu, więc czytasz scenariusz, a w nagraniu go nie widać.</p></details>
-      <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Czytnik w ogóle nie zapisuje plików .md. Jedyny zapis to plik z dopowiedzeniami <code>nazwa.dopowiedzenia.json</code> obok. Gdy usuniesz ostatnie dopowiedzenie, ten plik znika.</p></details>
+      <details><summary>Czy czytnik może zepsuć mój plik?</summary><p>Nie. Plik .md zmienia się tylko wtedy, gdy sam zapiszesz poprawkę akapitu, i to tylko w tym jednym fragmencie. Przed zapisem czytnik zachowuje kopię poprzedniej wersji (ostatnie 20, w folderze <code>kopie</code> obok czytnika), a strzałka ← albo <kbd>Alt</kbd>+<kbd>Q</kbd> cofa poprawkę. Jeśli w tym czasie plik zmienił się na dysku (np. poprawił go Claude albo Obsidian), Twoja poprawka trafia do jego nowej wersji i nic nie znika. Dopowiedzenia zapisują się osobno, w pliku <code>nazwa.dopowiedzenia.json</code> obok.</p></details>
+      <details><summary>Jak poprawić tekst w pliku .md?</summary><p>Na komputerze kliknij dwa razy w akapit, nagłówek, listę albo tabelę, a na telefonie przytrzymaj go palcem. W tym miejscu pojawi się pole z tekstem Markdown tego fragmentu. Popraw go i naciśnij <kbd>Ctrl</kbd>+<kbd>Enter</kbd> albo „Zapisz w pliku”, a <kbd>Esc</kbd> albo „Anuluj” zostawia plik bez zmian. Na telefonie poprawka w otwartym folderze trafia do oryginału, a w pliku otwartym pojedynczo (np. z Dysku Google) do jego kopii w telefonie. Oryginał zabierzesz wtedy przez „Zapisz jako”.</p></details>
       <details><summary>Jak dodać plik do ulubionych i ułożyć je w folderach?</summary><p>Otwórz plik i kliknij serce ♡ obok jego nazwy u góry (albo prawy przycisk na pliku w liście → „Dodaj do ulubionych”). Ulubione są na górze kolumny plików; klawisz <kbd>Y</kbd> je pokazuje i chowa. Ikona folderu z plusem tworzy folder, a pliki przeciągasz do niego myszą. Prawy przycisk na folderze zmienia nazwę albo go usuwa (pliki zostają w Ulubionych). Ulubione to tylko odnośniki: plik i jego dopowiedzenia zostają tam, gdzie były.</p></details>
       <details><summary>Czy muszę mieć Obsidiana?</summary><p>Nie. Czytnik otwiera dowolny plik .md z komputera: przyciskiem „Otwórz plik .md”, z menu „Otwórz za pomocą” albo z prawego przycisku na pliku. Folder z notatkami (np. vault Obsidiana) otworzysz w każdej chwili ikoną folderu w pasku → „Otwórz folder”. Daje on listę plików, wyszukiwarkę i działające linki <code>[[...]]</code>.</p></details>
       <details><summary>Czy działa z Obsidianem i Dyskiem Google?</summary><p>Tak. Wskazujesz folder vaulta (nie musisz), a czytnik rozumie ramki, linki <code>[[...]]</code>, obrazki <code>![[...]]</code>, tagi i zakreślenia. Pliki dopowiedzeń synchronizują się razem z notatkami. Obsidian ich nie pokazuje.</p></details>
@@ -716,7 +728,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         Zainstaluj na telefonie
       </button>
     </div>
-    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.6.1</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
+    <p class="cta-maly">Windows 10/11 i Android · wersja <span data-wersja>1.7.0</span> · licencja <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache 2.0</a></p>
   </section>
 
   <footer class="stopka">

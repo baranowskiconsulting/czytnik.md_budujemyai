@@ -55,6 +55,7 @@ FUNKCJE = [
     "Czytelne pliki .md i notatki z Obsidiana: ramki, tabele, listy zadań, linki [[...]] i obrazki",
     "Autoprzewijanie jak w prompterze: Spacja, 20 poziomów tempa, zmiana tempa bez zatrzymywania",
     "Dopowiedzenia między akapitami, także z obrazkami, zapisywane obok pliku bez zmiany pliku .md",
+    "Poprawka tekstu akapitu na miejscu (dwuklik), z kopią poprzedniej wersji i cofaniem",
     "Okno niewidoczne w nagraniu ekranu (Windows)",
     "Karty, ulubione z folderami i wyszukiwarka plików",
     "Zapis jako nowy plik .md z dopowiedzeniami albo PDF",
