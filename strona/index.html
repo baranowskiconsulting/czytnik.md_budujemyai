@@ -570,6 +570,25 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
     <p class="pod-przyciskiem">Ulubione zapisują się w pliku <code>ulubione.json</code> w folderze czytnika (na telefonie w pamięci aplikacji), więc zostają po aktualizacji.</p>
   </section>
 
+  <!-- POPRAWKA TEKSTU -->
+  <section id="poprawki">
+    <div class="funkcja odwrotnie">
+      <div class="funkcja-tekst">
+        <p class="eyebrow">Nowość w wersji 1.7</p>
+        <h2>Poprawiasz tekst od razu w czytniku</h2>
+        <p class="lead">Widzisz literówkę albo chcesz inaczej zacząć zdanie? Kliknij dwa razy w akapit, popraw i zapisz. Bez przełączania się do Obsidiana i bez szukania tego miejsca w pliku.</p>
+        <ul>
+          <li><b>Dwuklik w akapit</b> (na telefonie: przytrzymanie palcem) zamienia go w pole z tekstem Markdown. Kliknięte słowo jest już zaznaczone, więc od razu piszesz.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> albo „Zapisz w pliku” zapisuje, <kbd>Esc</kbd> anuluje. Działa też w nagłówkach, listach, tabelach i ramkach.</li>
+          <li><b>Zmienia się tylko ten fragment.</b> Właściwości na górze pliku, komentarze <code>%%</code> i reszta tekstu zostają bez zmian.</li>
+          <li><b>Kopia i cofanie:</b> przed zapisem czytnik zachowuje poprzednią wersję pliku (ostatnie 20), a strzałka ← albo <kbd>Alt</kbd>+<kbd>Q</kbd> cofa poprawkę.</li>
+          <li>Jeśli w tym czasie plik poprawił Claude albo Obsidian, Twoja poprawka trafia do nowej wersji i nic nie znika. Dopowiedzenia zostają przy poprawionym akapicie.</li>
+        </ul>
+      </div>
+      <div class="ekran"><div class="kropki"><i></i><i></i><i></i></div><img src="img/czytnik-poprawka.png" width="990" height="1200" alt="Czytnik MD z otwartą poprawką akapitu: niebieskie pole „Poprawka tekstu” z tekstem Markdown i zaznaczonym słowem, pod nim fioletowe dopowiedzenie" loading="lazy"></div>
+    </div>
+  </section>
+
   <!-- PORÓWNANIE -->
   <section>
     <div class="sec-head">
@@ -582,6 +601,7 @@ dla klienta w kwadrans zamiast w dwa dni. //</div>
         <tbody>
           <tr><td>Czytelny wygląd (nagłówki, ramki, tabele)</td><td><span class="pill bad">surowy tekst</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
           <tr><td>Autoprzewijanie jak w prompterze</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">tylko z wtyczkami</span></td><td class="nasz"><span class="pill ok">Spacja + strzałki</span></td></tr>
+          <tr><td>Szybka poprawka tekstu w trakcie czytania</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">przełączasz na tryb edycji</span></td><td class="nasz"><span class="pill ok">dwuklik w akapit, z kopią</span></td></tr>
           <tr><td>Notatki i obrazki bez zmiany pliku</td><td><span class="pill bad">nie</span></td><td><span class="pill warn">dopisujesz do pliku</span></td><td class="nasz"><span class="pill ok">osobny plik obok</span></td></tr>
           <tr><td>Tempo w słowach na minutę i czas do końca</td><td><span class="pill bad">nie</span></td><td><span class="pill bad">nie</span></td><td class="nasz"><span class="pill ok">tak</span></td></tr>
           <tr><td>Odświeżanie po zmianie pliku na dysku</td><td><span class="pill warn">ręcznie (F5)</span></td><td><span class="pill ok">tak</span></td><td class="nasz"><span class="pill ok">tak, w tym samym miejscu</span></td></tr>

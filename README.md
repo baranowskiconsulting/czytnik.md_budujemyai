@@ -1,6 +1,6 @@
 # Czytnik MD BudujemyAI
 
-Czytelny podgląd plików Markdown (np. z vaulta Obsidiana) w osobnym oknie na Windows albo w aplikacji na telefonie z Androidem: ciemne albo jasne tło, ładne nagłówki, ramki, tagi i tabele. Do tego **autoprzewijanie jak w prompterze** i **własne dopowiedzenia z obrazkami między akapitami**, które nie zmieniają oryginalnego pliku.
+Czytelny podgląd plików Markdown (np. z vaulta Obsidiana) w osobnym oknie na Windows albo w aplikacji na telefonie z Androidem: ciemne albo jasne tło, ładne nagłówki, ramki, tagi i tabele. Do tego **autoprzewijanie jak w prompterze**, **własne dopowiedzenia z obrazkami między akapitami**, które nie zmieniają oryginalnego pliku, i **poprawka tekstu dwuklikiem w akapit**, gdy jednak chcesz coś zmienić w samym pliku.
 
 Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tekst sam jedzie w dół w wybranym tempie, a w trakcie przygotowań dopisujesz sobie uwagi i wklejasz zrzuty ekranu.
 
@@ -18,8 +18,11 @@ Powstał do czytania scenariuszy nagrań: otwierasz plik, naciskasz Spację, tek
 - **Niewidoczny w nagraniu** — ikona oka ukrywa okno czytnika przed nagrywaniem i udostępnianiem ekranu (np. OBS, Teams, Zoom). Ty widzisz je dalej (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+).
 - **Spis treści** po lewej (stały panel z nagłówkami, bieżąca część podświetlona) i **drzewo plików** po prawej z wyszukiwarką. Każdy panel chowasz przyciskiem **−**, a przywracasz ikoną w pasku u góry; szerokość kolumny „pełna” rozciąga tekst na całe okno.
 - **Autoprzewijanie**: Spacja start/stop, strzałki ↑/↓ zmieniają tempo (20 poziomów). Pasek pokazuje szacowane tempo w słowach na minutę i czas do końca. W trakcie przewijania pasek przygasa, kółkiem myszy możesz przesunąć tekst bez zatrzymywania.
-- **Poprawka tekstu na miejscu**: dwuklik w akapit, nagłówek, listę albo tabelę (na telefonie przytrzymanie palcem) pokazuje jego tekst Markdown; `Ctrl+Enter` zapisuje w pliku tylko ten fragment (końce linii, BOM, właściwości i komentarze `%%` zostają), `Esc` anuluje. Przed zapisem kopia poprzedniej wersji trafia do `kopie/` obok czytnika (ostatnie 20 na plik), a `Alt+Q` / `Alt+E` cofa i ponawia. Gdy plik zmienił się na dysku w trakcie poprawki, czytnik wstawia ją do nowej wersji (jeśli ten akapit się nie zmienił) albo zostawia ją w schowku.
 - **Dopowiedzenia**: najedź między akapity i kliknij `+` (albo `N` w miejscu czytania). Wpisz tekst, wklej obrazek `Ctrl+V` albo przeciągnij plik. `Ctrl+Enter` zapisuje. Wysokość pola zmieniasz, przeciągając jego dolną krawędź (czytnik ją pamięta, dwuklik przywraca domyślną). Zapis trafia do pliku `<nazwa>.dopowiedzenia.json` obok pliku `.md` — sam plik `.md` zostaje nietknięty.
+- **Poprawka tekstu na miejscu**: dwuklik w akapit, nagłówek, listę albo tabelę (na telefonie przytrzymanie palcem) pokazuje jego tekst Markdown; `Ctrl+Enter` zapisuje w pliku tylko ten fragment (końce linii, BOM, właściwości i komentarze `%%` zostają), `Esc` anuluje. Przed zapisem kopia poprzedniej wersji trafia do `kopie/` obok czytnika (ostatnie 20 na plik), a `Alt+Q` / `Alt+E` cofa i ponawia. Gdy plik zmienił się na dysku w trakcie poprawki, czytnik wstawia ją do nowej wersji (jeśli ten akapit się nie zmienił) albo zostawia ją w schowku.
+
+  <img src="strona/img/czytnik-poprawka.png" width="480" alt="Poprawka akapitu w Czytniku MD: niebieskie pole z tekstem Markdown, pod nim fioletowe dopowiedzenie">
+
 - **Karty**: prawy przycisk na pliku w liście albo na linku do pliku w tekście → *Otwórz w nowej karcie* (albo Ctrl+klik / środkowy przycisk, także na linkach `[[...]]`). Karty są na górze okna, kliknięcie przełącza plik, każda pamięta miejsce czytania; `Ctrl+Tab` / `Ctrl+Shift+Tab` przełącza, `Ctrl+W` albo × zamyka, a kolejność zmieniasz, przeciągając kartę myszą w lewo albo w prawo. Karty zostają po ponownym uruchomieniu (na telefonie jeden plik naraz).
 - **Ulubione** (serce w pasku, klawisz `Y`): odnośniki do plików `.md` (nic nie jest kopiowane, dopowiedzenia zostają przy oryginale) w górnej części kolumny plików. Serce ♡ przy nazwie pliku dodaje albo usuwa, prawy przycisk na pliku w liście też. Foldery tematyczne (ikona folderu z plusem), przeciąganie plików myszą do folderów i z listy plików, prawy przycisk: przenieś, zmień nazwę, usuń. Zapis w `ulubione.json` obok czytnika (pełne ścieżki, więc działa też bez folderu z notatkami); na telefonie w pamięci aplikacji.
 - **Odświeżanie na żywo**: gdy plik zmieni się na dysku (np. poprawi go Claude), czytnik odświeża widok i zostaje w tym samym miejscu.
@@ -61,7 +64,7 @@ Z Claude Code: otwórz folder repozytorium i napisz *„Przeczytaj CLAUDE.md i z
 | `Y` | ulubione — pokaż / schowaj |
 | `F` | tryb skupienia (bez paneli) |
 | `P` | jasny / ciemny |
-| `Alt+Q` / `Alt+E` | cofnij / ponów zmianę dopowiedzeń (także „usuń wszystkie”) |
+| `Alt+Q` / `Alt+E` | cofnij / ponów zmianę dopowiedzeń (także „usuń wszystkie”) i poprawkę tekstu |
 | ikona oka | okno niewidoczne w nagraniu ekranu (tylko we własnym oknie czytnika) |
 | `Home` / `End` | początek / koniec |
 | `Ctrl+F` | szukaj w plikach |
@@ -104,16 +107,18 @@ Zainstaluj.cmd           skrót + menu
 Dodaj do menu.cmd        tylko „Otwórz za pomocą” i menu prawego przycisku
 Usun z menu.cmd          usuwa pozycję z menu
 przyklad/                przykładowy scenariusz z dopowiedzeniem
-testy/                   testy serwera: python -m unittest discover -s testy
+testy/                   testy serwera i strony: python -m unittest discover -s testy
 strona/                  strona czytnikmd.budujemyai.pl (Vercel): opis, regulamin, polityka, pobieranie
 narzedzia/paczka.py      buduje strona/pobierz/czytnik-md-<wersja>.zip + info.json
 narzedzia/podglad_strony.py  podgląd strony jak na Vercelu (czyste adresy, /app, nagłówki z vercel.json)
+narzedzia/seo.py         SEO strony: JSON-LD z widocznego FAQ i wersji, sitemap.xml (przed commitem po zmianie strony)
+kopie/                   (lokalnie, poza gitem) kopie plików .md sprzed poprawki akapitu, 20 na plik
 WERSJA                   numer wersji paczki
 ```
 
 ## Wydanie nowej wersji
 
-1. Zmień numer w `WERSJA`, zrób commit.
+1. Zmień numer w `WERSJA` (i w `narzedzia/CzytnikMD.cs`), uruchom `python narzedzia/seo.py` (wersja w danych strukturalnych strony) i testy, zrób commit.
 2. `python narzedzia/paczka.py` — paczka ZIP z ostatniego commita (bez `strona/` i plików lokalnych) i `strona/pobierz/info.json` z rozmiarem i SHA-256.
    `python narzedzia/aplikacja.py` — aplikacja na telefon w `strona/app/` (numer pamięci podręcznej = wersja + skrót plików, więc telefony same pobiorą zmiany).
 3. Skopiuj folder `strona` (z `.vercel`) **poza repozytorium** i z tej kopii uruchom `npx vercel@68.0.0 deploy --prod --yes --scope daniel-baranowski-budujemy-ai`. Wdrożenie z folderu w repo Vercel blokuje („commit author doesn't have permission”), bo czyta autora ostatniego commita.
